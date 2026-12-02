@@ -26,6 +26,7 @@ use App\Http\Controllers\PatientExportController;
 use App\Http\Controllers\PatientImportController;
 use App\Http\Controllers\PatientSickLeaveController;
 use App\Http\Controllers\PublicSiteController;
+use App\Http\Controllers\ReportController;
 use App\Http\Controllers\RequestController;
 use App\Http\Controllers\RevenueController;
 use App\Http\Controllers\SaleController;
@@ -281,6 +282,10 @@ Route::middleware(['auth', 'password.changed', 'role:OWNER'])->group(function ()
     Route::get('/dashboard/feedback', [SiteContentController::class, 'feedback'])->name('site.feedback');
     Route::post('/dashboard/feedback/{id}/toggle', [SiteContentController::class, 'toggleFeedback'])->name('site.feedback.toggle');
     Route::post('/dashboard/feedback/{id}/delete', [SiteContentController::class, 'destroyFeedback'])->name('site.feedback.destroy');
+
+    // Reporting: summary + detailed, exported as PDF.
+    Route::get('/dashboard/reports', [ReportController::class, 'index'])->name('reports.index');
+    Route::get('/dashboard/reports/export', [ReportController::class, 'export'])->name('reports.export');
 
     // Users, staff, settings, audit and the daily summary.
     Route::get('/users', [UserController::class, 'index'])->name('users.index');

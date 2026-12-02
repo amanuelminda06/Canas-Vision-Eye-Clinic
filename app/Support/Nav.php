@@ -78,6 +78,7 @@ final class Nav
                     ['labelKey' => 'nav.services', 'href' => '/dashboard/services', 'roles' => self::ROLE_OWNER, 'badge' => null],
                     ['labelKey' => 'nav.websiteContent', 'href' => '/dashboard/content', 'roles' => self::ROLE_OWNER, 'badge' => null],
                     ['labelKey' => 'nav.feedback', 'href' => '/dashboard/feedback', 'roles' => self::ROLE_OWNER, 'badge' => null],
+                    ['labelKey' => 'nav.reports', 'href' => '/dashboard/reports', 'roles' => self::ROLE_OWNER, 'badge' => null],
                     ['labelKey' => 'nav.settings', 'href' => '/settings', 'roles' => self::ROLE_OWNER, 'badge' => null],
                 ],
             ],

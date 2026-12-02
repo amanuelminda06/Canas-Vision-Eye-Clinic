@@ -31,6 +31,7 @@ return [
     'mms' => 'MMS',
     'cms' => 'CMS',
     'cdm' => 'CDM',
+    'reports' => 'ሪፖርቶች',
     'expand' => 'Expand module',
     'collapse' => 'Collapse module',
 ];

@@ -46,7 +46,8 @@ class NavTest extends TestCase
         $this->assertContains('/patients', $hrefs);
         $this->assertContains('/clinical', $hrefs);
         $this->assertContains('/messages', $hrefs);
-        $this->assertCount(21, $hrefs);
+        $this->assertContains('/dashboard/reports', $hrefs);
+        $this->assertCount(22, $hrefs);
     }
 
     public function test_the_clinical_module_is_owner_and_doctor_only(): void
