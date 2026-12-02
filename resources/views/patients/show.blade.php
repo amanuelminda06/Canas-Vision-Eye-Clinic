@@ -45,10 +45,15 @@
                 @endif
             </div>
             <div class="flex items-center gap-2">
+                @if ($canAccessClinical ?? false)
+                    <a href="{{ route('clinical.show', $patient->id) }}" class="btn-secondary">{{ __('clinical.openRecord') }}</a>
+                @endif
                 <a href="{{ route('patients.index') }}" class="btn-secondary">{{ __('patients.backToList') }}</a>
                 <a href="{{ route('patients.edit', $patient->id) }}" class="btn-primary">{{ __('common.edit') }}</a>
             </div>
         </div>
+
+        @include('clinical.partials.allergy-banner', ['allergies' => $allergyBanner ?? null])
 
         <div class="grid gap-5 lg:grid-cols-3">
             <div class="space-y-5 lg:col-span-2">

@@ -7,6 +7,7 @@ use App\Http\Controllers\Auth\ChangePasswordController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\LogoutController;
 use App\Http\Controllers\CampaignController;
+use App\Http\Controllers\ClinicalRecordController;
 use App\Http\Controllers\DailySummaryController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ErrorController;
@@ -137,6 +138,24 @@ Route::middleware(['auth', 'password.changed', 'role:OWNER,RECEPTION'])->group(f
     Route::post('/patients/{id}/sick-leave', [PatientSickLeaveController::class, 'store'])->name('patients.sick-leave.store');
     Route::post('/patients/{id}/sick-leave/{sickId}', [PatientSickLeaveController::class, 'update'])->name('patients.sick-leave.update');
     Route::post('/patients/{id}/sick-leave/{sickId}/delete', [PatientSickLeaveController::class, 'destroy'])->name('patients.sick-leave.destroy');
+});
+
+/*
+|--------------------------------------------------------------------------
+| Clinical data management — OWNER + doctors only
+|--------------------------------------------------------------------------
+|
+| Clinical records are separate from the patient surface: RECEPTION may open a
+| patient page and see the allergy banner, but it never reaches these routes.
+| The `clinical` middleware checks the role AND the linked staff doctor flag.
+|
+*/
+Route::middleware(['auth', 'password.changed', 'clinical'])->group(function () {
+    Route::get('/clinical', [ClinicalRecordController::class, 'index'])->name('clinical.index');
+    Route::get('/patients/{id}/clinical', [ClinicalRecordController::class, 'show'])->name('clinical.show');
+    Route::post('/patients/{id}/clinical/profile', [ClinicalRecordController::class, 'saveProfile'])->name('clinical.profile.save');
+    Route::post('/patients/{id}/clinical/visits', [ClinicalRecordController::class, 'storeVisit'])->name('clinical.visits.store');
+    Route::post('/patients/{id}/clinical/visits/{visitId}', [ClinicalRecordController::class, 'updateVisit'])->name('clinical.visits.update');
 });
 
 /*

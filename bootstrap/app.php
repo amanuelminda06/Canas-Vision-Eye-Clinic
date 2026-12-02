@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnsureClinicalAccess;
 use App\Http\Middleware\EnsurePasswordChanged;
 use App\Http\Middleware\EnsureRole;
 use App\Http\Middleware\RedirectIfAuthenticated;
@@ -37,6 +38,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'auth' => Authenticate::class,
             'guest' => RedirectIfAuthenticated::class,
             'role' => EnsureRole::class,
+            'clinical' => EnsureClinicalAccess::class,
             'password.changed' => EnsurePasswordChanged::class,
         ]);
 

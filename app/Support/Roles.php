@@ -116,6 +116,30 @@ final class Roles
     }
 
     // -----------------------------------------------------------------------
+    // Clinical data (clinical records are NOT part of the patient surface)
+    // -----------------------------------------------------------------------
+
+    /**
+     * Clinical records are OWNER-only by role, plus STAFF accounts linked to a
+     * doctor (`Staff.is_doctor`). RECEPTION never opens the record.
+     */
+    public static function canAccessClinical(?string $role, bool $isDoctor): bool
+    {
+        return $role === self::OWNER || ($role === self::STAFF && $isDoctor);
+    }
+
+    /**
+     * The allergy banner is the one clinical fact reception may see. Owners and
+     * doctors see it too; other STAFF accounts cannot reach a patient page.
+     */
+    public static function canViewAllergyBanner(?string $role, bool $isDoctor): bool
+    {
+        return $role === self::OWNER
+            || $role === self::RECEPTION
+            || ($role === self::STAFF && $isDoctor);
+    }
+
+    // -----------------------------------------------------------------------
     // HR predicates (src/modules/hr/roles.ts)
     // -----------------------------------------------------------------------
 

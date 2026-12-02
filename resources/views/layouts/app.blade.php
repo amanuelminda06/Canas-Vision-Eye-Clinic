@@ -29,7 +29,7 @@
         $requestCount = in_array($currentRole, [\App\Support\Roles::OWNER, \App\Support\Roles::RECEPTION], true)
             ? \App\Support\RequestBadge::count()
             : 0;
-        $navModules = \App\Support\Nav::visibleFor($currentRole);
+        $navModules = \App\Support\Nav::visibleFor($currentRole, $currentUser->isDoctor());
         $roleLabelKey = 'common.role'.ucfirst(strtolower($currentRole));
     @endphp
 

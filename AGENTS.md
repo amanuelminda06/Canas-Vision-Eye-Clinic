@@ -37,7 +37,13 @@ codebase; the porting contract lives in `docs/spec/` and the legacy code is
    (`App\Support\PublicSite\Projection`) and the tests scan them recursively.
 8. **The app never sends an SMS.** It builds an `sms:` link; the operator
    sends from the clinic phone and confirms in the app.
-9. **No clinical records.** Notes are non-clinical free text.
+9. **Clinical records are isolated and audited.** Medical history, allergies
+   and dated visits live only in `patient_clinical_profiles` /
+   `clinical_visits` behind the `clinical` gate (OWNER + linked doctor
+   accounts); RECEPTION sees only the allergy banner. Every clinical view,
+   create and edit is audited. Clinical data never enters exports, message
+   templates, campaigns or public projections. Notes on the patient row stay
+   non-clinical free text.
 10. **Every string is an i18n key**, never a sentence in the code.
 
 ## Conventions

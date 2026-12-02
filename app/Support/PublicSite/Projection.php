@@ -4,12 +4,16 @@ declare(strict_types=1);
 
 namespace App\Support\PublicSite;
 
+use App\Support\Clinical\ClinicalPrivacy;
+
 /**
  * Public projection allow-lists and the leak scanner, ported from
  * src/modules/public-site/projection.ts.
  *
  * A public payload's key set must EQUAL the sorted allow-list — extra DB
- * columns must never survive a mapper.
+ * columns must never survive a mapper. Clinical columns are forbidden too:
+ * they live in separate tables, so their appearance in a public payload means
+ * a mapper joined them by mistake.
  */
 final class Projection
 {
@@ -104,7 +108,7 @@ final class Projection
     {
         if (is_array($value)) {
             foreach ($value as $key => $item) {
-                if (is_string($key) && in_array($key, self::FORBIDDEN_PUBLIC_FIELDS, true)) {
+                if (is_string($key) && self::isForbiddenKey($key)) {
                     $found[] = $key;
                 }
 
@@ -117,5 +121,12 @@ final class Projection
         if (is_object($value)) {
             self::walk((array) $value, $found);
         }
+    }
+
+    /** A public-forbidden or clinical field name. */
+    private static function isForbiddenKey(string $key): bool
+    {
+        return in_array($key, self::FORBIDDEN_PUBLIC_FIELDS, true)
+            || in_array($key, ClinicalPrivacy::FORBIDDEN_KEYS, true);
     }
 }

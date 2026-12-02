@@ -8,6 +8,7 @@ use App\Models\Patient;
 use App\Models\Tag;
 use App\Support\Appointments\ApptQueries;
 use App\Support\Audit;
+use App\Support\Clinical\ClinicalQueries;
 use App\Support\Messaging\MsgQueries;
 use App\Support\Messaging\TaskGenerator;
 use App\Support\Patients\GuardianLink;
@@ -203,6 +204,18 @@ class PatientController extends Controller
 
         $this->logView($patient->id, $request->user());
 
+        // RECEPTION sees the allergy banner and nothing else clinical. The
+        // banner view is its own audit action so the generic VIEW dedupe never
+        // hides it.
+        $allergyBanner = ClinicalQueries::allergiesFor($patient->id);
+        $canAccessClinical = $request->user()->canAccessClinical();
+        if ($allergyBanner !== null) {
+            Audit::write('ClinicalRecord', $patient->id, 'CLINICAL_ALLERGY_BANNER_VIEW', null, null, [
+                'id' => $request->user()->id,
+                'name' => $request->user()->name,
+            ]);
+        }
+
         $tab = PatientTabs::from($request->query('tab'));
         $sickLeaveEnabled = Settings::patientSickLeaveEnabled();
 
@@ -234,6 +247,8 @@ class PatientController extends Controller
             'timezone' => Settings::timezone(),
             'idPhotosEnabled' => Settings::patientIdPhotosEnabled(),
             'sickLeaveEnabled' => $sickLeaveEnabled,
+            'allergyBanner' => $allergyBanner,
+            'canAccessClinical' => $canAccessClinical,
         ]);
     }
 

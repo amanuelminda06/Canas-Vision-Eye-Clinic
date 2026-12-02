@@ -9,10 +9,13 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
- * A patient record. Contains NO clinical data — notes_non_clinical is free
- * text only. phone_e164 is always E.164 and may be NULL for a patient who has
+ * A patient record. The patients table itself contains no clinical data —
+ * notes_non_clinical is free text only. Clinical history, allergies and visits
+ * live in separate tables (PatientClinicalProfile / ClinicalVisit) behind the
+ * OWNER + doctor gate. phone_e164 is always E.164 and may be NULL for a patient who has
  * no number of their own. Records are deactivated, never deleted.
  * do_not_message + do_not_message_reason implement the patient's "stop
  * messages" request (audited, OWNER-only to re-enable).
@@ -93,6 +96,18 @@ class Patient extends Model
     public function sickLeaves(): HasMany
     {
         return $this->hasMany(PatientSickLeave::class, 'patient_id');
+    }
+
+    /** Medical history + allergies (clinical, OWNER/doctor only). */
+    public function clinicalProfile(): HasOne
+    {
+        return $this->hasOne(PatientClinicalProfile::class, 'patient_id');
+    }
+
+    /** Dated clinical visits (clinical, OWNER/doctor only). */
+    public function clinicalVisits(): HasMany
+    {
+        return $this->hasMany(ClinicalVisit::class, 'patient_id');
     }
 
     /** The guardian this patient is linked to (their parent / guardian). */

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Roles;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -55,6 +56,25 @@ class User extends Authenticatable
     public function sickLeavesRecorded(): HasMany
     {
         return $this->hasMany(PatientSickLeave::class, 'recorded_by');
+    }
+
+    public function clinicalVisitsAuthored(): HasMany
+    {
+        return $this->hasMany(ClinicalVisit::class, 'author_id');
+    }
+
+    /** True for a STAFF account linked to a staff row marked as a doctor. */
+    public function isDoctor(): bool
+    {
+        return $this->role === Roles::STAFF
+            && $this->staff !== null
+            && (bool) $this->staff->is_doctor;
+    }
+
+    /** OWNER and doctor accounts may open clinical records. */
+    public function canAccessClinical(): bool
+    {
+        return Roles::canAccessClinical($this->role, $this->isDoctor());
     }
 
     /** Scope: only active accounts (used by the login gate). */

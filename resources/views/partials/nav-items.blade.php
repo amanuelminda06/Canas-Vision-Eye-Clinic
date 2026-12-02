@@ -2,7 +2,7 @@
     use App\Support\Nav;
 @endphp
 @foreach ($items as $item)
-    @continue(! in_array(auth()->user()->role, $item['roles'], true))
+    @continue(! Nav::canSeeItem($item, auth()->user()->role, auth()->user()->isDoctor()))
     <a href="{{ $item['href'] }}"
        class="flex items-center justify-between rounded-lg px-2.5 py-1.5 text-sm {{ Nav::isActive($item['href']) ? 'bg-brand-700 font-semibold text-white' : 'text-slate-700 hover:bg-brand-50' }}"
        @if (Nav::isActive($item['href'])) aria-current="page" @endif>

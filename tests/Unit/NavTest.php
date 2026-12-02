@@ -44,8 +44,27 @@ class NavTest extends TestCase
         $this->assertContains('/settings', $hrefs);
         $this->assertContains('/audit', $hrefs);
         $this->assertContains('/patients', $hrefs);
+        $this->assertContains('/clinical', $hrefs);
         $this->assertContains('/messages', $hrefs);
-        $this->assertCount(20, $hrefs);
+        $this->assertCount(21, $hrefs);
+    }
+
+    public function test_the_clinical_module_is_owner_and_doctor_only(): void
+    {
+        // RECEPTION sees the patient surface but never the clinical one.
+        $this->assertNotContains('/clinical', self::hrefs(Roles::RECEPTION));
+
+        // A plain STAFF account cannot open clinical records…
+        $this->assertNotContains('/clinical', self::hrefs(Roles::STAFF));
+
+        // …but a STAFF account linked to a doctor sees the module.
+        $doctorHrefs = [];
+        foreach (Nav::visibleFor(Roles::STAFF, true) as $module) {
+            foreach ($module['items'] as $item) {
+                $doctorHrefs[] = $item['href'];
+            }
+        }
+        $this->assertContains('/clinical', $doctorHrefs);
     }
 
     public function test_reception_sees_frontdesk_sections_but_not_owner_only_ones(): void

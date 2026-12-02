@@ -20,7 +20,7 @@ final class Nav
     public const ROLE_OWNER = [Roles::OWNER];
 
     /**
-     * @return list<array{key: string, labelKey: ?string, items: list<array{labelKey: string, href: string, roles: list<string>, badge: ?string}>}>
+     * @return list<array{key: string, labelKey: ?string, items: list<array{labelKey: string, href: string, roles: list<string>, badge: ?string, doctorOnly?: bool}>}>
      */
     public static function modules(): array
     {
@@ -38,6 +38,7 @@ final class Nav
                 'labelKey' => 'nav.pms',
                 'items' => [
                     ['labelKey' => 'nav.patients', 'href' => '/patients', 'roles' => self::ROLE_OR, 'badge' => null],
+                    ['labelKey' => 'nav.clinical', 'href' => '/clinical', 'roles' => [Roles::OWNER, Roles::STAFF], 'badge' => null, 'doctorOnly' => true],
                     ['labelKey' => 'nav.sales', 'href' => '/sales', 'roles' => self::ROLE_OR, 'badge' => null],
                     ['labelKey' => 'nav.revenue', 'href' => '/revenue', 'roles' => self::ROLE_OWNER, 'badge' => null],
                     ['labelKey' => 'nav.appointments', 'href' => '/appointments', 'roles' => self::ROLE_OR, 'badge' => null],
@@ -87,16 +88,19 @@ final class Nav
     /**
      * Modules/items visible to a role (modules with zero visible items dropped).
      *
-     * @return list<array{key: string, labelKey: ?string, items: list<array{labelKey: string, href: string, roles: list<string>, badge: ?string}>}>
+     * `$isDoctor` only matters for items marked `doctorOnly`: those are shown
+     * to the OWNER and to STAFF accounts linked to a doctor.
+     *
+     * @return list<array{key: string, labelKey: ?string, items: list<array{labelKey: string, href: string, roles: list<string>, badge: ?string, doctorOnly?: bool}>}>
      */
-    public static function visibleFor(string $role): array
+    public static function visibleFor(string $role, bool $isDoctor = false): array
     {
         $out = [];
 
         foreach (self::modules() as $module) {
             $items = array_values(array_filter(
                 $module['items'],
-                fn (array $item) => in_array($role, $item['roles'], true),
+                fn (array $item) => self::canSeeItem($item, $role, $isDoctor),
             ));
 
             if ($items !== []) {
@@ -105,6 +109,25 @@ final class Nav
         }
 
         return $out;
+    }
+
+    /**
+     * A single nav item's visibility. Role membership is required; a
+     * `doctorOnly` item additionally requires OWNER or a doctor STAFF account.
+     *
+     * @param  array{roles: list<string>, doctorOnly?: bool}  $item
+     */
+    public static function canSeeItem(array $item, string $role, bool $isDoctor): bool
+    {
+        if (! in_array($role, $item['roles'], true)) {
+            return false;
+        }
+
+        if (($item['doctorOnly'] ?? false) && $role !== Roles::OWNER && ! ($role === Roles::STAFF && $isDoctor)) {
+            return false;
+        }
+
+        return true;
     }
 
     /** True when the href (or any of its children) is the current page. */

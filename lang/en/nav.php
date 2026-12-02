@@ -10,6 +10,7 @@ return [
     'audit' => 'Audit log',
     'menu' => 'Menu',
     'patients' => 'Patients',
+    'clinical' => 'Clinical',
     'services' => 'Services',
     'sales' => 'Sales',
     'revenue' => 'Revenue',

@@ -10,6 +10,7 @@ return [
     'audit' => 'የኦዲት መዝገብ',
     'menu' => 'ዝርዝር',
     'patients' => 'የታካሚዎች',
+    'clinical' => 'ክሊኒካዊ',
     'services' => 'አገልግሎቶች',
     'sales' => 'ሽያጮች',
     'revenue' => 'ገቢ',

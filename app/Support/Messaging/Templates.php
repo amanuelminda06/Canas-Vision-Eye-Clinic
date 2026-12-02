@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Support\Messaging;
 
+use App\Support\Clinical\ClinicalPrivacy;
+
 /**
  * Pure template rules: variable validation, rendering, and the SMS character
  * counter (GSM-7 vs Unicode). Ported from src/modules/messaging/templates.ts.
@@ -187,7 +189,12 @@ final class Templates
         $lower = mb_strtolower($body);
         $hits = [];
 
-        foreach (self::SENSITIVE_TERMS as $term) {
+        // The clinical list is the source of truth for clinical wording; the
+        // local list keeps the financial terms. A message can never carry
+        // either, so a template/campaign containing one is flagged.
+        $terms = array_values(array_unique(array_merge(self::SENSITIVE_TERMS, ClinicalPrivacy::SENSITIVE_TERMS)));
+
+        foreach ($terms as $term) {
             if (str_contains($lower, mb_strtolower($term))) {
                 $hits[] = $term;
             }
