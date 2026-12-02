@@ -37,7 +37,7 @@ class NavTest extends TestCase
     public function test_owner_sees_every_module(): void
     {
         $keys = array_column(Nav::visibleFor(Roles::OWNER), 'key');
-        $this->assertSame(['dashboard', 'pms', 'hrm', 'mms', 'cms', 'audit'], $keys);
+        $this->assertSame(['dashboard', 'pms', 'cdm', 'hrm', 'mms', 'cms', 'audit'], $keys);
 
         $hrefs = self::hrefs(Roles::OWNER);
         $this->assertContains('/revenue', $hrefs);

@@ -30,6 +30,7 @@ return [
     'hrm' => 'HRM',
     'mms' => 'MMS',
     'cms' => 'CMS',
+    'cdm' => 'CDM',
     'expand' => 'Expand module',
     'collapse' => 'Collapse module',
 ];

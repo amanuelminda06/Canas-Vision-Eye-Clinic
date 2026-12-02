@@ -38,12 +38,18 @@ final class Nav
                 'labelKey' => 'nav.pms',
                 'items' => [
                     ['labelKey' => 'nav.patients', 'href' => '/patients', 'roles' => self::ROLE_OR, 'badge' => null],
-                    ['labelKey' => 'nav.clinical', 'href' => '/clinical', 'roles' => [Roles::OWNER, Roles::STAFF], 'badge' => null, 'doctorOnly' => true],
                     ['labelKey' => 'nav.sales', 'href' => '/sales', 'roles' => self::ROLE_OR, 'badge' => null],
                     ['labelKey' => 'nav.revenue', 'href' => '/revenue', 'roles' => self::ROLE_OWNER, 'badge' => null],
                     ['labelKey' => 'nav.appointments', 'href' => '/appointments', 'roles' => self::ROLE_OR, 'badge' => null],
                     ['labelKey' => 'nav.followUps', 'href' => '/follow-ups', 'roles' => self::ROLE_OR, 'badge' => null],
                     ['labelKey' => 'nav.requests', 'href' => '/requests', 'roles' => self::ROLE_OR, 'badge' => 'requests'],
+                ],
+            ],
+            [
+                'key' => 'cdm',
+                'labelKey' => 'nav.cdm',
+                'items' => [
+                    ['labelKey' => 'nav.clinical', 'href' => '/clinical', 'roles' => [Roles::OWNER, Roles::STAFF], 'badge' => null, 'doctorOnly' => true],
                 ],
             ],
             [
