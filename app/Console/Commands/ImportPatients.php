@@ -22,6 +22,7 @@ class ImportPatients extends Command
 
         if (! User::where('id', $createdBy)->exists()) {
             $this->error('created_by user not found: '.$createdBy);
+
             return self::FAILURE;
         }
 
@@ -29,6 +30,7 @@ class ImportPatients extends Command
         $handle = fopen($file, 'r');
         if ($handle === false) {
             $this->error('Cannot open '.$file);
+
             return self::FAILURE;
         }
 
@@ -46,7 +48,9 @@ class ImportPatients extends Command
             $first = trim($row[$idx['FIRST NAME']] ?? '');
             $last = trim($row[$idx['LAST NAME']] ?? '');
             $fullName = trim($first.' '.$last);
-            if ($fullName === '') $fullName = 'Unknown';
+            if ($fullName === '') {
+                $fullName = 'Unknown';
+            }
 
             $clinicId = trim($row[$idx['ID']] ?? '');
             $address = trim($row[$idx['ADDRESS']] ?? '');
@@ -57,14 +61,20 @@ class ImportPatients extends Command
             $age = null;
             if ($ageRaw !== '' && preg_match('/^\d{1,3}$/', $ageRaw)) {
                 $a = (int) $ageRaw;
-                if ($a >= 0 && $a <= 120) $age = $a;
+                if ($a >= 0 && $a <= 120) {
+                    $age = $a;
+                }
             }
 
             $sexRaw = strtolower(trim($row[$idx['SEX']] ?? ''));
             $sex = null;
-            if (in_array($sexRaw, ['m', 'male'])) $sex = 'MALE';
-            elseif (in_array($sexRaw, ['f', 'female', 'fe'])) $sex = 'FEMALE';
-            elseif (in_array($sexRaw, ['o', 'other'])) $sex = 'OTHER';
+            if (in_array($sexRaw, ['m', 'male'])) {
+                $sex = 'MALE';
+            } elseif (in_array($sexRaw, ['f', 'female', 'fe'])) {
+                $sex = 'FEMALE';
+            } elseif (in_array($sexRaw, ['o', 'other'])) {
+                $sex = 'OTHER';
+            }
 
             $attrs = [
                 'full_name' => $fullName,
@@ -80,17 +90,23 @@ class ImportPatients extends Command
 
             if ($dryRun) {
                 $inserted++;
-                if ($inserted % 1000 === 0) $this->info("dry-run row {$rowNumber}");
+                if ($inserted % 1000 === 0) {
+                    $this->info("dry-run row {$rowNumber}");
+                }
+
                 continue;
             }
 
             try {
                 Patient::create(array_merge($attrs, ['system_id' => SystemId::generateNext()]));
                 $inserted++;
-                if ($inserted % 1000 === 0) $this->info("inserted {$inserted}");
+                if ($inserted % 1000 === 0) {
+                    $this->info("inserted {$inserted}");
+                }
             } catch (\Throwable $e) {
                 $this->error("FAILED at row {$rowNumber}: ".$e->getMessage());
                 fclose($handle);
+
                 return self::FAILURE;
             }
         }
