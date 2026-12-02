@@ -18,7 +18,8 @@ class PatientValidationTest extends TestCase
 {
     /** Keys the validation catalog must define for these forms. */
     private const TRANSLATABLE = [
-        'required', 'tooLong', 'invalidPhone', 'invalidSex', 'invalidAge', 'invalidDate',
+        'required', 'tooLong', 'invalidPhone', 'invalidSex', 'invalidAge',
+        'invalidAgeMonths', 'invalidAgeUnit', 'invalidDate',
         'invalidLanguage', 'photoInvalidType', 'photoTooLarge',
         'endBeforeStart', 'patientRequired',
     ];
@@ -111,6 +112,50 @@ class PatientValidationTest extends TestCase
             $this->assertSame('invalidAge', $result['fields']['age'], "age {$bad} should be rejected");
             $this->assertNull($result['values']['age']);
         }
+    }
+
+    public function test_accepts_a_child_under_one_year_in_months(): void
+    {
+        $result = PatientValidation::patientForm([
+            'fullName' => 'Baby Tesfaye',
+            'phone' => '0911223344',
+            'age' => '6',
+            'ageUnit' => 'months',
+        ]);
+
+        $this->assertSame([], $result['fields']);
+        $this->assertSame(0, $result['values']['age']);
+        $this->assertSame(6, $result['values']['ageMonths']);
+    }
+
+    public function test_month_ages_are_limited_to_a_whole_year(): void
+    {
+        foreach (['0', '11'] as $ok) {
+            $result = PatientValidation::patientForm([
+                'fullName' => 'A', 'phone' => '0911223344', 'age' => $ok, 'ageUnit' => 'months',
+            ]);
+            $this->assertSame([], $result['fields'], "month {$ok} should be accepted");
+            $this->assertSame(0, $result['values']['age']);
+            $this->assertSame((int) $ok, $result['values']['ageMonths']);
+        }
+
+        foreach (['12', '-1', '1.5', 'abc'] as $bad) {
+            $result = PatientValidation::patientForm([
+                'fullName' => 'A', 'phone' => '0911223344', 'age' => $bad, 'ageUnit' => 'months',
+            ]);
+            $this->assertSame('invalidAgeMonths', $result['fields']['age'], "month {$bad} should be rejected");
+            $this->assertNull($result['values']['age']);
+            $this->assertNull($result['values']['ageMonths']);
+        }
+    }
+
+    public function test_rejects_an_unknown_age_unit(): void
+    {
+        $result = PatientValidation::patientForm([
+            'fullName' => 'A', 'phone' => '0911223344', 'age' => '6', 'ageUnit' => 'decades',
+        ]);
+
+        $this->assertSame('invalidAgeUnit', $result['fields']['ageUnit']);
     }
 
     public function test_rejects_unknown_language(): void
@@ -225,10 +270,14 @@ class PatientValidationTest extends TestCase
                 'phone' => 'nope',
                 'sex' => 'X',
                 'age' => 'bad',
+                'ageUnit' => 'decades',
                 'preferredLanguage' => 'fr',
                 'notesNonClinical' => str_repeat('n', 2001),
                 'idNo' => str_repeat('9', 33),
                 'idPhoto' => ['type' => 'application/pdf', 'size' => 0],
+            ])['fields']),
+            array_values(PatientValidation::patientForm([
+                'fullName' => 'A', 'phone' => '0911223344', 'age' => '12', 'ageUnit' => 'months',
             ])['fields']),
             array_values(PatientValidation::sickLeave([
                 'patientId' => '',

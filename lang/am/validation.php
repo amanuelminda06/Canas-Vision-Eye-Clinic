@@ -29,6 +29,8 @@ return [
     'photoTooLarge' => 'ፎቶው 2 MB ወይም ከዚያ በታች መሆን አለበት',
     'invalidSex' => 'ወንድ፣ ሴት ወይም ሌላ ይምረጡ',
     'invalidAge' => 'ከ0 እስከ 120 የሆነ ሙሉ ቁጥር ዕድሜ ያስገቡ',
+    'invalidAgeMonths' => 'ከ1 ዓመት በታች ለሆነ ልጅ ከ0 እስከ 11 የሆነ ሙሉ ወር ያስገቡ',
+    'invalidAgeUnit' => 'ዓመት ወይም ወራት ይምረጡ',
     'invalidLanguage' => 'ቋንቋ ይምረጡ፦ en ወይም am',
     'invalidConsent' => 'true ወይም false ይጠቀሙ',
     'tooMany' => 'በጣም ብዙ አባሎች አሉ — አንዳንዶችን ያስወግዱ',

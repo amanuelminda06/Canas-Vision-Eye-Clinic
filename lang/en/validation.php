@@ -29,6 +29,8 @@ return [
     'photoTooLarge' => 'Photo must be 2 MB or smaller',
     'invalidSex' => 'Choose Male, Female or Other',
     'invalidAge' => 'Enter a whole-number age between 0 and 120',
+    'invalidAgeMonths' => 'For a child under 1 year, enter whole months between 0 and 11',
+    'invalidAgeUnit' => 'Choose Years or Months',
     'invalidLanguage' => 'Choose a language: en or am',
     'invalidConsent' => 'Use true or false',
     'tooMany' => 'Too many entries — remove some',

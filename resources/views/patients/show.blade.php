@@ -75,7 +75,7 @@
                         </div>
                         <div>
                             <dt class="text-xs uppercase text-slate-500">{{ __('patients.age') }}</dt>
-                            <dd class="text-slate-800">{{ $patient->age ?? '—' }}</dd>
+                            <dd class="text-slate-800">{{ patient_age_label($patient->age, $patient->age_months) }}</dd>
                         </div>
                         <div>
                             <dt class="text-xs uppercase text-slate-500">{{ __('patients.systemId') }}</dt>

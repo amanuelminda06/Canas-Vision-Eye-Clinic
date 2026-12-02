@@ -49,7 +49,25 @@ class PatientExportTest extends TestCase
         $this->assertStringContainsString('Exported Patient', $body);
         $this->assertStringContainsString('+251911223344', $body);
         // Header row is written exactly once, with the legacy column order.
-        $this->assertStringContainsString('id,systemId,idNo,fullName,phone,sex,age,preferredLanguage,tags,doNotMessage,active,createdAt', $body);
+        $this->assertStringContainsString('id,systemId,idNo,fullName,phone,sex,age,ageMonths,preferredLanguage,tags,doNotMessage,active,createdAt', $body);
+    }
+
+    public function test_csv_export_includes_an_infant_age_in_months(): void
+    {
+        $user = $this->owner();
+        $this->createPatient([
+            'full_name' => 'Baby Export',
+            'age' => 0,
+            'age_months' => 6,
+        ], $user);
+
+        $body = $this->actingAs($user)->get('/patients/export?format=csv')->assertOk()->getContent();
+        $rows = Csv::parseCsv($body);
+        $header = $rows[0];
+        $row = $rows[1];
+
+        $this->assertSame('0', $row[array_search('age', $header, true)]);
+        $this->assertSame('6', $row[array_search('ageMonths', $header, true)]);
     }
 
     public function test_csv_export_includes_each_patients_tags(): void

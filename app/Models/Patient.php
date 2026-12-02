@@ -20,6 +20,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * A patient may be linked to a guardian (`guardian_id` + `relationship`): a
  * child keeps their own name/age/sex, stores no phone, and messages are
  * addressed to the guardian's number (see effectivePhoneE164()).
+ *
+ * `age` is whole years. `age_months` (0–11) is only used for a child under
+ * one year, where `age` is 0 and the month carries the actual age.
  */
 class Patient extends Model
 {
@@ -38,6 +41,7 @@ class Patient extends Model
         'phone_e164',
         'sex',
         'age',
+        'age_months',
         'preferred_language',
         'notes_non_clinical',
         'do_not_message',
@@ -55,6 +59,7 @@ class Patient extends Model
     {
         return [
             'age' => 'integer',
+            'age_months' => 'integer',
             'do_not_message' => 'boolean',
             'active' => 'boolean',
         ];

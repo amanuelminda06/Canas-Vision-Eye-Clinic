@@ -100,6 +100,25 @@ if (! function_exists('format_money')) {
     }
 }
 
+if (! function_exists('patient_age_label')) {
+    /**
+     * Human age text for the patient list/detail pages.
+     *
+     * Whole years render as a bare number (the existing display); a child
+     * recorded in months reads "6 months" instead of a bare "0".
+     */
+    function patient_age_label(?int $years, ?int $months): string
+    {
+        if ($months !== null) {
+            return $months === 1
+                ? __t('patients.ageMonthValue', ['count' => $months])
+                : __t('patients.ageMonthsValue', ['count' => $months]);
+        }
+
+        return $years === null ? '—' : (string) $years;
+    }
+}
+
 if (! function_exists('stored_photo_url')) {
     /**
      * The URL an <img> can load for a stored photo inside the signed-in ERP

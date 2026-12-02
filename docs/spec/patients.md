@@ -147,6 +147,8 @@ Forced password change: pages → `/change-password`, API → redirect there, ac
 
 `snapshot()` (patient old/new payload): `{fullName, phoneE164, sex, age, preferredLanguage, notesNonClinical, doNotMessage, doNotMessageReason, idPhotoUrl, systemId, idNo, guardianId, active}` — excludes tags, `createdBy`, timestamps.
 
+**Rebuild extension — infant age:** the Laravel rebuild adds `age_months` (0–11) for a child under one year, where `age` stays `0`; the form's `ageUnit` (`years|months`) chooses which value is stored. The audit snapshot therefore also carries `ageMonths`. Months of 12+ are rejected (`invalidAgeMonths`); an unknown unit is rejected (`invalidAgeUnit`). The list/detail render a month age as translated text ("N month(s)") via `patient_age_label()`; whole-year ages still render as a bare number.
+
 | Action string | Entity / entityId | `old` | `new` | Notes |
 |---|---|---|---|---|
 | `PATIENT_CREATED` | `Patient` / id | — | snapshot | also per imported row |
@@ -217,6 +219,8 @@ Export (`GET /api/patients/export`): caps `q≤100`, `idNo≤32`, dates sliced t
 Filename: `patients-YYYY-MM-DD.csv` (xlsx → same name with `.xlsx`; xlsx MIME `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`, CSV `text/csv; charset=utf-8`; both `attachment` + `Cache-Control: no-store`).
 Columns → cells (exact order): `id` → id; `idNo` → `idNo ?? ''`; `fullName`; `phone` → `phoneE164`; `sex` → `sex ?? ''`; `birthDate` → `YYYY-MM-DD` or `''`; `preferredLanguage`; `tags` → `'; '`-joined tag names; `doNotMessage` → bool; `active` → bool; `createdAt` → full ISO string. Audit: `EXPORTED` (entity `patient`).
 
+**Rebuild extension:** the Laravel export uses whole-year `age` (not `birthDate`) and adds an `ageMonths` column immediately after it, so the header is `id,systemId,idNo,fullName,phone,sex,age,ageMonths,preferredLanguage,tags,doNotMessage,active,createdAt`.
+
 Sick-leave queries: `listPatientSickLeaves(patientId)` → rows + `recordedByName`, `orderBy [{startDate:'desc'},{createdAt:'desc'}]`; `getPatientSickLeave(id)`; `countPatientSickLeaves(patientId)` (tab badge).
 
 Detail query `getPatient(id)`: patient + tags (name asc) + `createdByName` resolved from `User` (no FK, `createdBy` raw id).
@@ -229,7 +233,7 @@ Detail query `getPatient(id)`: patient + tags (name asc) + `createdByName` resol
 
 `common.*`: `search, all, active, inactive, filter, clear, empty, noResults, showing, previous, next, status, language, edit, actions, delete, save, saving, cancel, close, loading, phoneTaken, noFile, unknownError, forbidden, validationError, passwordChangeRequired` (last four rendered via `ActionError` / `tc(state.error)`; `ActionError.KNOWN_KEYS` also lists `fileTooLarge, emptyFile, confirmationRequired, missingColumns, tooManyRows, cannotDeactivateSelf, saved` — but `ImportForm.LOCAL_ERROR_KEYS` intercepts the six import errors first).
 
-`validation.*` (field errors): `required, tooLong, invalidPhone, invalidSex, invalidDate, invalidLanguage, tooMany, invalid, endBeforeStart`, plus `invalidGuardian, guardianSelf, guardianCycle` for the family link (§6.27). **Drift:** schema emits `idPhotoInvalidType`, `idPhotoTooLarge` which exist only under `common.*`, not `validation.*` (legacy bug — pick one namespace in Laravel).
+`validation.*` (field errors): `required, tooLong, invalidPhone, invalidSex, invalidAge, invalidAgeMonths, invalidAgeUnit, invalidDate, invalidLanguage, tooMany, invalid, endBeforeStart`, plus `invalidGuardian, guardianSelf, guardianCycle` for the family link (§6.27). **Drift:** schema emits `idPhotoInvalidType`, `idPhotoTooLarge` which exist only under `common.*`, not `validation.*` (legacy bug — pick one namespace in Laravel).
 
 `export.*`: `formatCsv, formatXlsx` (ExportLinks CSV/Excel buttons).
 

@@ -71,6 +71,71 @@ class PatientCrudTest extends TestCase
         $this->assertSame($user->id, $patient->created_by);
     }
 
+    public function test_it_creates_an_infant_with_an_age_in_months(): void
+    {
+        $this->actingAs($this->owner())->post('/patients', [
+            'fullName' => 'Baby Tesfaye',
+            'phone' => '0911223344',
+            'age' => '6',
+            'ageUnit' => 'months',
+        ])->assertRedirect(route('patients.index'));
+
+        $patient = Patient::sole();
+        $this->assertSame(0, $patient->age);
+        $this->assertSame(6, $patient->age_months);
+    }
+
+    public function test_it_rejects_months_of_a_year_or_more(): void
+    {
+        $this->actingAs($this->owner())
+            ->from('/patients/new')
+            ->post('/patients', [
+                'fullName' => 'Too Old For Months',
+                'phone' => '0911223344',
+                'age' => '12',
+                'ageUnit' => 'months',
+            ])
+            ->assertSessionHasErrors('age');
+
+        $this->assertSame(0, Patient::count());
+    }
+
+    public function test_the_detail_page_shows_an_infant_age_in_months(): void
+    {
+        $patient = $this->createPatient([
+            'full_name' => 'Baby Display',
+            'age' => 0,
+            'age_months' => 6,
+        ]);
+
+        $this->actingAs($this->owner())
+            ->get("/patients/{$patient->id}")
+            ->assertOk()
+            ->assertSee(__t('patients.ageMonthsValue', ['count' => 6]));
+    }
+
+    public function test_it_updates_an_infant_from_months_to_years(): void
+    {
+        $user = $this->owner();
+        $patient = $this->createPatient([
+            'full_name' => 'Growing Child',
+            'phone_e164' => '+251911223344',
+            'age' => 0,
+            'age_months' => 6,
+        ], $user);
+
+        $this->actingAs($user)->post("/patients/{$patient->id}", [
+            'fullName' => 'Growing Child',
+            'phone' => '0911223344',
+            'age' => '1',
+            'ageUnit' => 'years',
+        ])->assertRedirect("/patients/{$patient->id}");
+
+        $patient->refresh();
+        $this->assertSame(1, $patient->age);
+        $this->assertNull($patient->age_months);
+    }
+
     public function test_the_system_id_is_generated_separately_from_the_clinic_id(): void
     {
         $user = $this->owner();

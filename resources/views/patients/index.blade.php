@@ -142,20 +142,17 @@
                             </td>
                             <td class="px-4 py-3 text-slate-600">
                                 @if ($row->guardian !== null)
+                                    {{-- Keep the list narrow: the guardian's number lives on the detail page. --}}
                                     <a href="{{ route('patients.show', $row->guardian->id) }}" class="font-medium hover:text-slate-900">{{ $row->guardian->full_name }}</a>
-                                    <span class="block text-xs text-slate-500">
-                                        @if ($row->guardian->phone_e164 !== null && $row->guardian->phone_e164 !== '')
-                                            <a href="tel:{{ $row->guardian->phone_e164 }}" class="hover:text-slate-900">{{ $row->guardian->phone_e164 }}</a>
-                                        @else
-                                            —
-                                        @endif
-                                    </span>
                                 @else
                                     <span class="text-slate-400">—</span>
                                 @endif
                             </td>
                             <td class="px-4 py-3 text-slate-600">{{ $sexLabel($row->sex) }}</td>
-                            <td class="px-4 py-3 text-slate-600">{{ $row->age ?? '—' }}</td>
+                            <td class="px-4 py-3 text-slate-600">
+                                {{-- Whole years here; an infant's exact months are on the detail page. --}}
+                                {{ $row->age_months !== null ? __('patients.ageUnderOne') : ($row->age ?? '—') }}
+                            </td>
                             <td class="px-4 py-3">
                                 <span class="flex flex-wrap gap-1">
                                     @foreach ($row->tags as $tag)

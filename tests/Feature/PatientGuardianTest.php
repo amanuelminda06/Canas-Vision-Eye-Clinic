@@ -91,6 +91,30 @@ class PatientGuardianTest extends TestCase
         $this->assertSame('+251911223344', $child->effectivePhoneE164());
     }
 
+    public function test_an_infant_can_be_registered_in_months_with_a_guardian(): void
+    {
+        $guardian = $this->guardian();
+
+        $this->actingAs($this->owner())
+            ->post('/patients', [
+                'fullName' => 'Baby Alemu',
+                'phone' => '',
+                'guardian' => '0911223344',
+                'age' => '6',
+                'ageUnit' => 'months',
+                'sex' => 'FEMALE',
+            ])
+            ->assertRedirect(route('patients.index'));
+
+        $child = Patient::where('full_name', 'Baby Alemu')->sole();
+
+        $this->assertNull($child->phone_e164);
+        $this->assertSame($guardian->id, $child->guardian_id);
+        $this->assertSame(0, $child->age);
+        $this->assertSame(6, $child->age_months);
+        $this->assertSame('+251911223344', $child->effectivePhoneE164());
+    }
+
     public function test_the_guardian_can_be_looked_up_by_system_id_or_explicit_id(): void
     {
         $guardian = $this->createPatient([
@@ -347,12 +371,13 @@ class PatientGuardianTest extends TestCase
         $response->assertSee('Family Two');
         $response->assertSee('+251911223344');
 
-        // A name query for one child still renders the guardian's column.
+        // A name query for one child still renders the guardian's name, but the
+        // guardian's number is kept on the detail page to keep the list narrow.
         $this->actingAs($this->owner())
             ->get('/patients?q='.rawurlencode($one->full_name))
             ->assertOk()
             ->assertSee('Bekele Alemu')
-            ->assertSee('+251911223344');
+            ->assertDontSee('+251911223344');
 
         $this->assertSame($guardian->id, $two->fresh()->guardian_id);
     }

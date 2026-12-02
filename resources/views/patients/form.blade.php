@@ -15,6 +15,11 @@
     // Round-2 submit carries confirm=true once the amber panel was shown.
     $showConfirm = $similar !== [];
 
+    // A child under one year is edited in months; everyone else in years.
+    $storedAgeMonths = $patient?->age_months;
+    $ageUnitValue = old('ageUnit', $storedAgeMonths !== null ? 'months' : 'years');
+    $ageValue = old('age', $storedAgeMonths ?? $patient?->age ?? '');
+
     // The guardian lookup is pre-filled with the linked guardian's number (or
     // system ID) so re-submitting the form keeps the same link untouched.
     $linkedGuardian = $patient?->guardian;
@@ -92,11 +97,22 @@
 
                 <div>
                     <label class="label" for="age">{{ __('patients.age') }}</label>
-                    <input class="input-field" id="age" name="age" type="number" inputmode="numeric"
-                           min="{{ PatientValidation::MIN_AGE }}" max="{{ PatientValidation::MAX_AGE }}"
-                           value="{{ old('age', $patient?->age ?? '') }}"
-                           @if ($errors->has('age')) aria-invalid="true" @endif>
+                    <div class="flex gap-2">
+                        <input class="input-field min-w-0 flex-1" id="age" name="age" type="number" inputmode="numeric"
+                               min="{{ PatientValidation::MIN_AGE }}"
+                               max="{{ $ageUnitValue === 'months' ? PatientValidation::MAX_AGE_MONTHS : PatientValidation::MAX_AGE }}"
+                               value="{{ $ageValue }}"
+                               @if ($errors->has('age')) aria-invalid="true" @endif>
+                        <select class="input-field w-28" id="ageUnit" name="ageUnit" aria-label="{{ __('patients.ageUnit') }}">
+                            <option value="years" @selected($ageUnitValue === 'years')>{{ __('patients.ageYearsUnit') }}</option>
+                            <option value="months" @selected($ageUnitValue === 'months')>{{ __('patients.ageMonthsUnit') }}</option>
+                        </select>
+                    </div>
+                    <p class="mt-1 text-xs text-slate-500">{{ __('patients.ageMonthsHint') }}</p>
                     @error('age')
+                        <p role="alert" class="mt-1 text-xs font-medium text-red-600">{{ $tv($message) }}</p>
+                    @enderror
+                    @error('ageUnit')
                         <p role="alert" class="mt-1 text-xs font-medium text-red-600">{{ $tv($message) }}</p>
                     @enderror
                 </div>
@@ -278,6 +294,21 @@
 
         guardian.addEventListener('input', sync);
         sync();
+    })();
+
+    // Keep the browser's number bounds in step with the selected unit. The
+    // server re-validates, so this is only a convenience.
+    (function () {
+        var age = document.getElementById('age');
+        var unit = document.getElementById('ageUnit');
+        if (!age || !unit) return;
+
+        var syncBounds = function () {
+            age.setAttribute('max', unit.value === 'months' ? '{{ PatientValidation::MAX_AGE_MONTHS }}' : '{{ PatientValidation::MAX_AGE }}');
+        };
+
+        unit.addEventListener('change', syncBounds);
+        syncBounds();
     })();
 </script>
 @endpush

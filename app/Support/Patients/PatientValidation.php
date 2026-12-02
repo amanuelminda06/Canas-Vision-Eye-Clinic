@@ -24,6 +24,14 @@ final class PatientValidation
 
     public const MAX_AGE = 120;
 
+    /** Months are only for a child under one year (age 0). */
+    public const MIN_AGE_MONTHS = 0;
+
+    public const MAX_AGE_MONTHS = 11;
+
+    /** @var list<string> */
+    public const AGE_UNITS = ['years', 'months'];
+
     /** @var list<string> */
     public const SEX_VALUES = ['MALE', 'FEMALE', 'OTHER'];
 
@@ -45,7 +53,7 @@ final class PatientValidation
      * phone stays mandatory, so the duplicate rule keeps its meaning for
      * every patient who owns a number.
      *
-     * @param  array{fullName?: string, phone?: string, sex?: string, age?: string, preferredLanguage?: string, notesNonClinical?: string, idNo?: string, guardianId?: string, guardian?: string, idPhoto?: array{type: string, size: int}|null}  $raw
+     * @param  array{fullName?: string, phone?: string, sex?: string, age?: string, ageUnit?: string, preferredLanguage?: string, notesNonClinical?: string, idNo?: string, guardianId?: string, guardian?: string, idPhoto?: array{type: string, size: int}|null}  $raw
      * @return array{fields: array<string, string>, values: array<string, mixed>}
      */
     public static function patientForm(array $raw): array
@@ -89,10 +97,26 @@ final class PatientValidation
             $fields['sex'] = 'invalidSex';
         }
 
+        $ageUnit = (string) ($raw['ageUnit'] ?? 'years');
+        if (! in_array($ageUnit, self::AGE_UNITS, true)) {
+            $fields['ageUnit'] = 'invalidAgeUnit';
+            $ageUnit = 'years';
+        }
+
         $ageInput = trim((string) ($raw['age'] ?? ''));
         $age = null;
+        $ageMonths = null;
         if ($ageInput !== '') {
-            if (! self::isValidAge($ageInput)) {
+            if ($ageUnit === 'months') {
+                if (! self::isValidAgeMonths($ageInput)) {
+                    $fields['age'] = 'invalidAgeMonths';
+                } else {
+                    // A child under one year: `age` stays 0 and the month is
+                    // what the registrar actually selected.
+                    $age = 0;
+                    $ageMonths = (int) $ageInput;
+                }
+            } elseif (! self::isValidAge($ageInput)) {
                 $fields['age'] = 'invalidAge';
             } else {
                 $age = (int) $ageInput;
@@ -135,6 +159,7 @@ final class PatientValidation
                 'phone' => $phone,
                 'sex' => $sex === '' ? null : $sex,
                 'age' => $age,
+                'ageMonths' => $ageMonths,
                 'preferredLanguage' => $language === '' ? null : $language,
                 'notesNonClinical' => $notes === '' ? null : $notes,
                 'idNo' => $idNo === '' ? null : $idNo,
@@ -217,5 +242,14 @@ final class PatientValidation
         }
 
         return (int) $value >= self::MIN_AGE && (int) $value <= self::MAX_AGE;
+    }
+
+    private static function isValidAgeMonths(string $value): bool
+    {
+        if (preg_match('/^\d{1,2}$/', $value) !== 1) {
+            return false;
+        }
+
+        return (int) $value >= self::MIN_AGE_MONTHS && (int) $value <= self::MAX_AGE_MONTHS;
     }
 }

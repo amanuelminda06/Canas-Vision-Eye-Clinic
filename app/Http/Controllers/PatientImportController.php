@@ -165,6 +165,7 @@ class PatientImportController extends Controller
                 'phoneE164' => $patient->phone_e164,
                 'sex' => $patient->sex,
                 'age' => $patient->age,
+                'ageMonths' => $patient->age_months,
                 'preferredLanguage' => $patient->preferred_language,
                 'notesNonClinical' => null,
                 'doNotMessage' => false,

@@ -234,4 +234,30 @@ class PatientListTest extends TestCase
             ->assertOk()
             ->assertSee(__('patients.dnmYes'));
     }
+
+    public function test_the_list_keeps_the_guardian_name_but_not_the_number_or_month_age(): void
+    {
+        $user = $this->owner();
+        $guardian = $this->createPatient([
+            'full_name' => 'Guardian Person',
+            'phone_e164' => '+251911223344',
+        ], $user);
+        $this->createPatient([
+            'full_name' => 'Baby List',
+            'phone_e164' => null,
+            'age' => 0,
+            'age_months' => 6,
+            'guardian_id' => $guardian->id,
+        ], $user);
+
+        // Filter to the child's row so the guardian's own row cannot supply
+        // the phone number being asserted absent.
+        $this->actingAs($user)
+            ->get('/patients?q=Baby List')
+            ->assertOk()
+            ->assertSee('Guardian Person')
+            ->assertSee(__('patients.ageUnderOne'))
+            ->assertDontSee('+251911223344')
+            ->assertDontSee(__t('patients.ageMonthsValue', ['count' => 6]));
+    }
 }
