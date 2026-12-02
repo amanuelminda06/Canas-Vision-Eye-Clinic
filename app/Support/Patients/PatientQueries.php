@@ -49,13 +49,13 @@ final class PatientQueries
             'created_at' => 'created_at',
         ];
 
-        return $map[$value ?? ''] ?? 'full_name';
+        return $map[$value ?? ''] ?? 'created_at';
     }
 
-    /** Whitelist a `?dir=` value (legacy dirFrom) — anything but 'desc' is 'asc'. */
+    /** Whitelist a `?dir=` value (legacy dirFrom) — defaults to newest-first. */
     public static function sortDir(?string $value): string
     {
-        return $value === 'desc' ? 'desc' : 'asc';
+        return $value === 'asc' ? 'asc' : 'desc';
     }
 
     /**
@@ -120,7 +120,7 @@ final class PatientQueries
     }
 
     /**
-     * Paginated list (legacy listPatients): tags eager-loaded, name asc.
+     * Paginated list (legacy listPatients): tags eager-loaded, newest first.
      *
      * @param  array{q?: string, idNo?: string, dateFrom?: string, dateTo?: string, status?: string, sort?: string, dir?: string, page?: int}  $filters
      * @return array{rows: Collection<int, Patient>, total: int, page: int, pageCount: int}
@@ -134,7 +134,7 @@ final class PatientQueries
         $rows = self::buildWhere($filters)
             ->with(['tags' => fn ($relation) => $relation->orderBy('name'), self::GUARDIAN_WITH])
             ->orderBy(self::sortColumn($filters['sort'] ?? null), self::sortDir($filters['dir'] ?? null))
-            ->orderBy('id')
+            ->orderByDesc('id')
             ->skip(($page - 1) * self::PAGE_SIZE)
             ->take(self::PAGE_SIZE)
             ->get();
@@ -153,7 +153,7 @@ final class PatientQueries
         return self::buildWhere($filters)
             ->with(['tags' => fn ($relation) => $relation->orderBy('name'), self::GUARDIAN_WITH])
             ->orderBy(self::sortColumn($filters['sort'] ?? null), self::sortDir($filters['dir'] ?? null))
-            ->orderBy('id')
+            ->orderByDesc('id')
             ->take(self::EXPORT_ROW_CAP)
             ->get();
     }

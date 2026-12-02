@@ -38,9 +38,10 @@ class PatientListTest extends TestCase
         $this->actingAs($user)
             ->get('/patients')
             ->assertOk()
-            // Page 1 shows exactly one page worth of rows (1–20 of 25).
+            // Page 1 shows exactly one page worth of rows (1–20 of 25), newest first.
             ->assertSee('of 25')
-            ->assertDontSee('Patient 024');
+            ->assertSee('Patient 024')
+            ->assertDontSee('Patient 000');
     }
 
     public function test_it_moves_to_the_last_page(): void
@@ -53,7 +54,7 @@ class PatientListTest extends TestCase
         $this->actingAs($user)
             ->get('/patients?page=2')
             ->assertOk()
-            ->assertSee('Patient 024');
+            ->assertSee('Patient 000');
     }
 
     public function test_a_page_beyond_the_end_clamps_to_the_last_page(): void
@@ -165,8 +166,10 @@ class PatientListTest extends TestCase
         $this->assertGreaterThan(strpos($body, 'Zeta Patient'), strpos($body, 'Alpha Patient'));
     }
 
-    public function test_an_unknown_sort_column_falls_back_to_name(): void
+    public function test_an_unknown_sort_column_falls_back_to_created_at(): void
     {
+        $this->assertSame('created_at', PatientQueries::sortColumn('evil;drop'));
+
         $user = $this->owner();
         $this->createPatient(['full_name' => 'Only Patient'], $user);
 
@@ -176,9 +179,10 @@ class PatientListTest extends TestCase
             ->assertSee('Only Patient');
     }
 
-    public function test_an_unknown_direction_falls_back_to_ascending(): void
+    public function test_an_unknown_direction_falls_back_to_descending(): void
     {
-        $this->assertSame('asc', PatientQueries::sortDir('sideways'));
+        $this->assertSame('desc', PatientQueries::sortDir('sideways'));
+        $this->assertSame('asc', PatientQueries::sortDir('asc'));
         $this->assertSame('desc', PatientQueries::sortDir('desc'));
     }
 

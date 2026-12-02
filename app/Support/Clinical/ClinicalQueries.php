@@ -34,7 +34,8 @@ final class ClinicalQueries
                 });
             })
             ->with(['clinicalProfile' => fn ($relation) => $relation->select('id', 'patient_id', 'allergies')])
-            ->orderBy('full_name')
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
             ->limit(self::PATIENT_LIMIT)
             ->get(['id', 'full_name', 'system_id', 'sex', 'age', 'age_months', 'active']);
     }

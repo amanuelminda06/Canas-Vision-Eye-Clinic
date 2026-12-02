@@ -18,8 +18,8 @@
         if (! empty($merged['dateFrom'])) $params['dateFrom'] = $merged['dateFrom'];
         if (! empty($merged['dateTo'])) $params['dateTo'] = $merged['dateTo'];
         if (! empty($merged['status'])) $params['status'] = $merged['status'];
-        if (($merged['sort'] ?? 'fullName') !== 'fullName') $params['sort'] = $merged['sort'];
-        if (($merged['dir'] ?? 'asc') !== 'asc') $params['dir'] = $merged['dir'];
+        if (($merged['sort'] ?? 'createdAt') !== 'createdAt') $params['sort'] = $merged['sort'];
+        if (($merged['dir'] ?? 'desc') !== 'desc') $params['dir'] = $merged['dir'];
         if (($merged['page'] ?? 1) > 1) $params['page'] = (string) $merged['page'];
         return $params === [] ? '' : '?'.http_build_query($params);
     };
