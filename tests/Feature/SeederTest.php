@@ -172,6 +172,11 @@ class SeederTest extends TestCase
             $this->assertTrue((bool) $service->active);
             $this->assertTrue((bool) $service->is_public);
             $this->assertNotNull($service->name_am);
+
+            // Every service card on the website carries a bundled photo, so a
+            // fresh database never renders an empty image box.
+            $this->assertNotNull($service->image_url);
+            $this->assertFileExists(public_path(ltrim((string) $service->image_url, '/')));
         }
     }
 
