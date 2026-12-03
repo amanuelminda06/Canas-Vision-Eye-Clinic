@@ -30,6 +30,7 @@ use App\Http\Controllers\ReportController;
 use App\Http\Controllers\RequestController;
 use App\Http\Controllers\RevenueController;
 use App\Http\Controllers\SaleController;
+use App\Http\Controllers\SaleDiagnosticController;
 use App\Http\Controllers\SaleExportController;
 use App\Http\Controllers\SaleVoidController;
 use App\Http\Controllers\ScheduleController;
@@ -176,6 +177,9 @@ Route::middleware(['auth', 'password.changed', 'role:OWNER'])->group(function ()
     Route::post('/sales/{id}/void', [SaleVoidController::class, 'void'])->name('sales.void');
     Route::post('/sales/{id}/void-approve', [SaleVoidController::class, 'approve'])->name('sales.void-approve');
     Route::post('/sales/{id}/void-reject', [SaleVoidController::class, 'reject'])->name('sales.void-reject');
+
+    // TEMPORARY: sale-write diagnostic for the production 500 report.
+    Route::get('/sales/diagnostic', SaleDiagnosticController::class)->name('sales.diagnostic');
 
     // Service catalogue (prices) is OWNER-only.
     Route::get('/dashboard/services', [ServiceController::class, 'index'])->name('services.index');
