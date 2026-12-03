@@ -5,9 +5,9 @@ Working notes for anyone (human or agent) changing this repository.
 ## What this is
 
 A single-tenant clinic ERP + bilingual public website, built with **Laravel 13
-on PHP 8.3+** and **MySQL 8.0**. It was ported from a Next.js/Prisma/PostgreSQL
-codebase; the porting contract lives in `docs/spec/` and the legacy code is
-**gone**.
+on PHP 8.3+**, running on **PostgreSQL** (Vercel/Neon) or **MySQL 8.0**
+(Plesk). It was ported from a Next.js/Prisma/PostgreSQL codebase; the porting
+contract lives in `docs/spec/` and the legacy code is **gone**.
 
 ## Rules that are not negotiable
 
@@ -72,8 +72,10 @@ php artisan test          # the whole suite must be green
 
 ## The database
 
-- Migrations are portable: they must run on **MySQL 8.0** (production) and on
-  **SQLite** (the test suite).
+- Migrations are portable: they must run on **PostgreSQL 13+** (Vercel/Neon),
+  **MySQL 8.0** (Plesk) and **SQLite** (the test suite). Driver-specific
+  branches live in `App\Support\Sales\Receipt` (receipt counter) and
+  `App\Support\Storage` (base64 blobs on PostgreSQL).
 - The production seed (`database/seeders/DatabaseSeeder.php`) creates the
   settings, one doctor, the **six real services**, the message templates, the
   public-site copy (`SiteContentSeeder`) and the three accounts from the
@@ -82,7 +84,9 @@ php artisan test          # the whole suite must be green
 
 ## Deployment
 
-Plesk + PHP 8.3+ + MySQL 8.0, **no Node.js on the host** (the compiled assets
-are committed under `public/build/`). The full guide, the backup/restore
-procedure and the go-live checklist are in
-**[docs/PLESK_DEPLOYMENT.md](docs/PLESK_DEPLOYMENT.md)**.
+- **Plesk**: PHP 8.3+ + MySQL 8.0, **no Node.js on the host** (compiled assets
+  are committed under `public/build/`). See
+  **[docs/PLESK_DEPLOYMENT.md](docs/PLESK_DEPLOYMENT.md)**.
+- **Vercel**: Container runtime + Neon PostgreSQL. See
+  **[docs/VERCEL_DEPLOYMENT.md](docs/VERCEL_DEPLOYMENT.md)**. Never set
+  `STORAGE_DRIVER` in Vercel — Buildah reads it as its own storage driver.

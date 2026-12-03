@@ -13,19 +13,25 @@ The same code still runs on Plesk; these files do not affect that deployment.
 
 ---
 
-## 1. You still need an external MySQL 8 database
+## 1. External database (PostgreSQL/Neon or MySQL 8)
 
-Vercel does not provide MySQL. The app requires MySQL 8 (`pdo_mysql`). Use a
-managed MySQL reachable from the public internet:
+Vercel provides no database. The app supports **PostgreSQL 13+** and
+**MySQL 8**; this deployment uses **Neon Postgres** (project
+`vision-eye-clinic`, database `canas`, region `us-east-1`). The legacy Prisma
+schema that also lives in that Neon project is untouched.
 
-- PlanetScale, Aiven, TiDB Cloud, AWS RDS/Aurora, Google Cloud SQL, etc.
-- The Plesk database on `127.0.0.1` will **not** work from Vercel unless you
-  expose it publicly (not recommended). Use a managed database.
+Save: `DB_CONNECTION`, `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`,
+`DB_PASSWORD`, and `DB_SSLMODE=require` for Neon.
 
-Save: `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`.
-
-If your provider requires TLS, check whether it allows non-TLS from Vercel or
-add the CA to `config/database.php` (PDO MySQL `MYSQL_ATTR_SSL_CA`).
+- Use Neon's **pooled** host (`...-pooler...`). The dedicated host also works.
+- A Plesk database on `127.0.0.1` will **not** work from Vercel unless exposed
+  publicly (not recommended).
+- Both container images install `pdo_pgsql` and `pdo_mysql`.
+- PostgreSQL stores `stored_files.data` as base64 text (PDO `bytea` is
+  unreliable); MySQL keeps `MEDIUMBLOB`. This is handled in code and the
+  migration.
+- The receipt counter uses `INSERT … ON CONFLICT … RETURNING` on PostgreSQL
+  and `LAST_INSERT_ID` on MySQL.
 
 ## 2. Import the repository into Vercel
 
@@ -57,12 +63,13 @@ Production (and Preview if you use it).
 | `APP_DEBUG` | `false` |
 | `APP_URL` | `https://<your-project>.vercel.app` (or your custom domain) |
 | `APP_TIMEZONE` | `UTC` |
-| `DB_CONNECTION` | `mysql` |
-| `DB_HOST` | managed MySQL host |
-| `DB_PORT` | `3306` (or provider port) |
-| `DB_DATABASE` | database name |
-| `DB_USERNAME` | database user |
+| `DB_CONNECTION` | `pgsql` for Neon, or `mysql` |
+| `DB_HOST` | Neon pooled host (or managed MySQL host) |
+| `DB_PORT` | `5432` for Postgres, `3306` for MySQL |
+| `DB_DATABASE` | `canas` (dedicated database; not the legacy `neondb`) |
+| `DB_USERNAME` | `neondb_owner` |
 | `DB_PASSWORD` | database password |
+| `DB_SSLMODE` | `require` (Neon) |
 | `SESSION_DRIVER` | `database` |
 | `CACHE_STORE` | `database` |
 | `QUEUE_CONNECTION` | `sync` |
@@ -101,14 +108,17 @@ from the env vars).
 ```bash
 cd "1st 20 service providers/erp"
 
-DB_CONNECTION=mysql \
-DB_HOST=<host> DB_PORT=<port> DB_DATABASE=<db> \
-DB_USERNAME=<user> DB_PASSWORD=<pass> \
+DB_CONNECTION=pgsql DB_SSLMODE=require \
+DB_HOST=<neon-pooled-host> DB_PORT=5432 DB_DATABASE=canas \
+DB_USERNAME=neondb_owner DB_PASSWORD=<pass> \
 php artisan migrate --force
 
-DB_CONNECTION=mysql \
-DB_HOST=<host> DB_PORT=<port> DB_DATABASE=<db> \
-DB_USERNAME=<user> DB_PASSWORD=<pass> \
+DB_CONNECTION=pgsql DB_SSLMODE=require \
+DB_HOST=<neon-pooled-host> DB_PORT=5432 DB_DATABASE=canas \
+DB_USERNAME=neondb_owner DB_PASSWORD=<pass> \
+OWNER_EMAIL=... OWNER_PASSWORD=... \
+RECEPTION_EMAIL=... RECEPTION_PASSWORD=... \
+STAFF_EMAIL=... STAFF_PASSWORD=... \
 php artisan db:seed --force
 ```
 
@@ -158,7 +168,7 @@ Do not edit `lang/` by hand (it is generated).
 
 - **Cold starts**: the container scales to zero after ~5 minutes idle.
 - **No persistent disk**: only `/tmp` (per-instance, wiped). Uploads are safe
-  because they are in MySQL.
+  because they live in the database.
 - **No background workers**: `QUEUE_CONNECTION=sync`; there are no
   `ShouldQueue` jobs in this app.
 - **Request duration/body limits**: large imports or PDF exports may hit the
@@ -175,5 +185,5 @@ docker build -f Dockerfile.vercel -t canas-vision .
 docker run --rm -p 8080:80 --env-file .env canas-vision
 ```
 
-Open <http://localhost:8080>. The local `.env` must point at a reachable MySQL
-database.
+Open <http://localhost:8080>. The local `.env` must point at a reachable
+PostgreSQL or MySQL database.
