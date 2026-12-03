@@ -61,13 +61,13 @@ DB table `SiteContent(key PK, valueEn, valueAm, updatedBy, updatedAt)` — one r
 | `announcements_items` | JSON array `{title,message}` — announcements SECTION on home | `[{"title":"Free vision screening this Saturday","message":"Bring your family for a quick eye check. No appointment needed."}]` | 1 placeholder item |
 | `faq_items` | JSON array `{question,answer}` — FAQ page | 3 items (appointment/what to bring/painful?) | 3 Amharic items |
 | `testimonials_items` | JSON array `{name,text}` — manual testimonials | 2 × `Sample patient` / `Placeholder testimonial — replace with a real, consented patient review.` | 2 Amharic |
-| `contact_address` | Address string | `Kaliti Farid Building, 2nd floor, Addis Ababa, Ethiopia` | `''` |
-| `contact_phone_primary` | Primary phone; ALSO source for WhatsApp + Telegram links | `+251900000000` | same |
-| `contact_phone_backup` | Backup phone, shown as text | `''` | `''` |
-| `contact_map_url` | "Get directions" link in contact Address card | `https://maps.app.goo.gl/Cyye5QKD3qjUWVXA6` | same |
-| `social_tiktok` | TikTok profile URL (footer icon) | `https://tiktok.com/@visioneyeclinic` | same |
-| `social_instagram` | Instagram URL (footer icon) | `https://instagram.com/visioneyeclinic` | same |
-| `social_telegram` | Telegram URL (footer icon — NOT the chat button) | `https://t.me/visioneyeclinic` | same |
+| `contact_address` | Address string | `Kality Maseltegna Delta Building, 7th floor, Addis Ababa, Ethiopia` | `ቃሊቲ ማሰልጠኛ ደልታ ህንፃ፣ 7ኛ ፎቅ፣ አዲስ አበባ፣ ኢትዮጵያ` |
+| `contact_phone_primary` | Primary phone; ALSO source for WhatsApp + Telegram links | `+251911885275` | same |
+| `contact_phone_backup` | Backup phone, shown as text | `+251911876744` | same |
+| `contact_map_url` | "Get directions" link in contact Address card | `https://www.google.com/maps/search/?api=1&query=Kality+Maseltegna+Delta+Building+Addis+Ababa` | same |
+| `social_tiktok` | TikTok profile URL (footer icon) | `''` | `''` |
+| `social_instagram` | Instagram URL (footer icon) | `''` | `''` |
+| `social_telegram` | Telegram URL (footer icon — NOT the chat button) | `''` | `''` |
 | `doctors_intro` | Doctors page intro paragraph (falls back to i18n `site.doctors.intro` when blank) | `Meet the team behind your bright view — …` | `PLACEHOLDER — Amharic doctors intro pending native-speaker review.` |
 | `city` | JSON-LD `addressLocality` | `Addis Ababa` | placeholder |
 | `country` | JSON-LD `addressCountry` | `Ethiopia` | placeholder |
