@@ -104,20 +104,20 @@ final class Content
             'am' => '[{"name":"ናሙና ታካሚ","text":"ጊዜያዊ ምስክርነት — በእውነተኛ ፈቃድ በተሰጠ የታካሚ ግምገማ ይተኩ።"},{"name":"ናሙና ታካሚ","text":"ጊዜያዊ ምስክርነት — በእውነተኛ ፈቃድ በተሰጠ የታካሚ ግምገማ ይተኩ።"}]',
         ],
         'contact_address' => [
-            'en' => 'Kaliti Farid Building, 2nd floor, Addis Ababa, Ethiopia',
-            'am' => 'ካሊቲ ፋሪድ ቤት፣ 2ኛ ፎቅ፣ አዲስ አበባ፣ ኢትዮጵያ',
+            'en' => 'Kality Maseltegna Delta Building, 7th floor, Addis Ababa, Ethiopia',
+            'am' => 'ቃሊቲ ማሰልጠኛ ደልታ ህንፃ፣ 7ኛ ፎቅ፣ አዲስ አበባ፣ ኢትዮጵያ',
         ],
         'contact_phone_primary' => [
-            'en' => '+251900000000',
-            'am' => '+251900000000',
+            'en' => '+251911885275',
+            'am' => '+251911885275',
         ],
         'contact_phone_backup' => [
-            'en' => '',
-            'am' => '',
+            'en' => '+251911876744',
+            'am' => '+251911876744',
         ],
         'contact_map_url' => [
-            'en' => 'https://maps.app.goo.gl/Cyye5QKD3qjUWVXA6',
-            'am' => 'https://maps.app.goo.gl/Cyye5QKD3qjUWVXA6',
+            'en' => 'https://www.google.com/maps/search/?api=1&query=Kality+Maseltegna+Delta+Building+Addis+Ababa',
+            'am' => 'https://www.google.com/maps/search/?api=1&query=Kality+Maseltegna+Delta+Building+Addis+Ababa',
         ],
         // Left blank until the clinic's own accounts exist; the footer hides
         // a platform when its value is empty (set them in Website Content).
@@ -166,16 +166,16 @@ final class Content
             'am' => 'PLACEHOLDER — open-graph city',
         ],
         'map_lat' => [
-            'en' => '8.896235398615133',
-            'am' => '8.896235398615133',
+            'en' => '8.938011',
+            'am' => '8.938011',
         ],
         'map_lng' => [
-            'en' => '38.77100409325467',
-            'am' => '38.77100409325467',
+            'en' => '38.763107',
+            'am' => '38.763107',
         ],
         'map_zoom' => [
-            'en' => '15',
-            'am' => '15',
+            'en' => '16',
+            'am' => '16',
         ],
     ];
 
