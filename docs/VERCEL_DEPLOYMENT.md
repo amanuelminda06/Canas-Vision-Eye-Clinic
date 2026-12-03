@@ -30,8 +30,10 @@ Save: `DB_CONNECTION`, `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`,
 - PostgreSQL stores `stored_files.data` as base64 text (PDO `bytea` is
   unreliable); MySQL keeps `MEDIUMBLOB`. This is handled in code and the
   migration.
-- The receipt counter uses `INSERT … ON CONFLICT … RETURNING` on PostgreSQL
-  and `LAST_INSERT_ID` on MySQL.
+- The receipt counter uses an `INSERT … ON CONFLICT DO NOTHING` plus an
+  `UPDATE` (no `RETURNING`) on PostgreSQL and `LAST_INSERT_ID` on MySQL.
+  A prepared `INSERT … RETURNING` aborts the surrounding transaction on the
+  pooled Neon connection, so it is avoided.
 
 ## 2. Import the repository into Vercel
 

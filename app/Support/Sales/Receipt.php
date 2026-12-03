@@ -54,15 +54,21 @@ final class Receipt
         $driver = DB::connection()->getDriverName();
 
         if ($driver === 'pgsql') {
-            // PostgreSQL: the upsert returns the claimed value atomically.
-            $row = DB::selectOne(
-                'INSERT INTO receipt_counters (year, last_number) VALUES (?, 1)
-                 ON CONFLICT (year) DO UPDATE SET last_number = receipt_counters.last_number + 1
-                 RETURNING last_number',
-                [$year],
+            // PostgreSQL: claim without RETURNING. On Neon's pooled connection
+            // a prepared `INSERT … RETURNING` aborts the surrounding
+            // transaction (every later statement fails with 25P02, which broke
+            // "Confirm sale" on the deployed site). `exec` runs unprotected,
+            // and the UPDATE takes the row lock until the sale transaction
+            // ends, so concurrent claims still serialize and stay gap-free.
+            DB::unprepared(
+                'INSERT INTO receipt_counters (year, last_number) VALUES ('.$year.', 0)
+                 ON CONFLICT (year) DO NOTHING',
+            );
+            DB::unprepared(
+                'UPDATE receipt_counters SET last_number = last_number + 1 WHERE year = '.$year,
             );
 
-            return (int) $row->last_number;
+            return (int) DB::table('receipt_counters')->where('year', $year)->value('last_number');
         }
 
         if ($driver === 'sqlite') {
