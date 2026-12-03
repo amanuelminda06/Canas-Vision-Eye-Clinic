@@ -55,7 +55,7 @@ class SeederTest extends TestCase
     {
         $this->seed(DatabaseSeeder::class);
 
-        $this->assertSame('Vision Eye Clinic', Setting::find('clinic_name')->value);
+        $this->assertSame('Canas Vision Eye Clinic', Setting::find('clinic_name')->value);
         $this->assertSame('ETB', Setting::find('currency')->value);
         $this->assertSame('Africa/Addis_Ababa', Setting::find('timezone')->value);
         $this->assertSame('MANUAL_LINK', Setting::find('sms_mode')->value);

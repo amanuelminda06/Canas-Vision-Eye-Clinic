@@ -20,7 +20,7 @@
     @endforeach
 
     <meta property="og:type" content="website">
-    <meta property="og:site_name" content="Vision Eye Clinic">
+    <meta property="og:site_name" content="{{ \App\Support\Settings::get('clinic_name', 'Canas Vision Eye Clinic') }}">
     <meta property="og:title" content="{{ $seo['openGraph']['title'] ?? '' }}">
     <meta property="og:description" content="{{ $seo['openGraph']['description'] ?? '' }}">
     <meta property="og:url" content="{{ $seo['openGraph']['url'] ?? $base }}">
@@ -58,7 +58,7 @@
 
         $siteContent = $siteContent ?? PublicQueries::getSiteContent();
         $locale = app()->getLocale();
-        $clinicName = (string) \App\Support\Settings::get('clinic_name', 'Vision Eye Clinic');
+        $clinicName = (string) \App\Support\Settings::get('clinic_name', 'Canas Vision Eye Clinic');
         $primaryPhone = Content::pick($locale, $siteContent['contact_phone_primary']);
         $telHref = Format::telHref($primaryPhone);
         $announcementVisible = $announcementVisible ?? false;

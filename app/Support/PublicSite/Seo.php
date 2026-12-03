@@ -75,7 +75,7 @@ final class Seo
         $base = self::siteBaseUrl();
 
         return [
-            'title' => $isHome ? $title : $title.' · Vision Eye Clinic',
+            'title' => $isHome ? $title : $title.' · Canas Vision Eye Clinic',
             'description' => $description,
             'canonical' => $path,
             'languages' => [
@@ -85,7 +85,7 @@ final class Seo
             ],
             'openGraph' => [
                 'type' => 'website',
-                'siteName' => 'Vision Eye Clinic',
+                'siteName' => 'Canas Vision Eye Clinic',
                 'title' => $title,
                 'description' => $description,
                 'url' => $base.$path,

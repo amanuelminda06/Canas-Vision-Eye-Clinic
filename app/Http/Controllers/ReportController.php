@@ -67,7 +67,7 @@ class ReportController extends Controller
     {
         $pdf = PdfWriter::make();
 
-        $pdf->writeHeading((string) Settings::get('clinic_name', 'Vision Eye Clinic'), 18.0);
+        $pdf->writeHeading((string) Settings::get('clinic_name', 'Canas Vision Eye Clinic'), 18.0);
         $pdf->writeText($report['title'], 13.0, 'F1', 2.0);
         $pdf->writeText(__('reports.period', ['period' => $report['period']], 'en'), 9.5, 'F1', 2.0);
         $pdf->writeText(__('reports.generated', ['at' => now()->toDayDateTimeString()], 'en'), 8.5, 'F1', 8.0);

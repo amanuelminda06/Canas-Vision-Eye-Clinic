@@ -616,7 +616,7 @@ class MessageTaskGenerationTest extends TestCase
         $reminder = MessageTask::query()->where('template_key', 'APPT_REMINDER')->sole();
 
         $this->assertStringContainsString('Zewdibu Ermias', $reminder->rendered_message);
-        $this->assertStringContainsString('Vision Eye Clinic', $reminder->rendered_message);
+        $this->assertStringContainsString('Canas Vision Eye Clinic', $reminder->rendered_message);
         $this->assertStringNotContainsString('{name}', $reminder->rendered_message);
         $this->assertStringNotContainsString('{clinic}', $reminder->rendered_message);
     }

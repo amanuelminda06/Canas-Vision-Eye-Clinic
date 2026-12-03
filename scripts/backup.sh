@@ -36,7 +36,7 @@ if ! command -v mysqldump >/dev/null 2>&1; then
 fi
 
 STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
-FILE="$OUT_DIR/vision_eye_clinic-$STAMP.sql.gz"
+FILE="$OUT_DIR/canas_vision_eye_clinic-$STAMP.sql.gz"
 
 echo "• dumping $DB_DATABASE to $FILE"
 
@@ -57,7 +57,7 @@ echo "✓ backup written: $FILE ($(du -h "$FILE" | cut -f1))"
 
 # Retention: newest N dumps kept.
 if [ "$RETENTION" -gt 0 ]; then
-  mapfile -t OLD < <(ls -1t "$OUT_DIR"/vision_eye_clinic-*.sql.gz 2>/dev/null | tail -n +$((RETENTION + 1)))
+  mapfile -t OLD < <(ls -1t "$OUT_DIR"/canas_vision_eye_clinic-*.sql.gz 2>/dev/null | tail -n +$((RETENTION + 1)))
   for f in "${OLD[@]:-}"; do
     [ -n "$f" ] && rm -f "$f" && echo "  pruned old backup: $f"
   done

@@ -32,7 +32,7 @@ class DatabaseSeeder extends Seeder
 
     /** The 17 form settings keys with their legacy seed defaults. */
     private const SETTINGS = [
-        'clinic_name' => 'Vision Eye Clinic',
+        'clinic_name' => 'Canas Vision Eye Clinic',
         'currency' => 'ETB',
         'timezone' => 'Africa/Addis_Ababa',
         'working_hours' => [
