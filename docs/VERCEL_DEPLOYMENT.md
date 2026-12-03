@@ -74,8 +74,7 @@ Production (and Preview if you use it).
 | `RECEPTION_EMAIL` / `RECEPTION_PASSWORD` | first RECEPTION account |
 | `STAFF_EMAIL` / `STAFF_PASSWORD` | first STAFF/doctor account |
 | `PUBLIC_BASE_URL` | same value as `APP_URL` |
-| `STORAGE_DRIVER` | `db` (uploads live in MySQL — required on Vercel) |
-| `UPLOAD_DIR` | `storage/uploads` (only used when `STORAGE_DRIVER=local`) |
+| ~~`STORAGE_DRIVER`~~ | **Do not set.** Uploads are always database blobs; the container builder reads this name as its own Buildah storage driver and fails. |
 | `CRON_SECRET` | random 16+ chars (authenticates the cron endpoint) |
 | `MAIL_MAILER` | `log` (or a real mailer) |
 
@@ -85,9 +84,10 @@ Notes:
   are broken.
 - `LOGIN_SECRET_PATH` is required in production — the app refuses to serve
   without it.
-- `STORAGE_DRIVER=db` is important: Vercel's filesystem is read-only except
-  `/tmp`, so local file uploads would be lost. This app already stores photos
-  as MySQL `LONGBLOB`s by default.
+- Uploads always live in the database (`stored_files`), which matters because
+  Vercel's filesystem is read-only except `/tmp`. Never set `STORAGE_DRIVER`:
+  the container builder inherits project env vars, and Buildah interprets that
+  exact name as its own storage driver (`driver not supported`).
 - Do **not** set `LOG_CHANNEL=stack`/`single`; the log directory is read-only.
 
 ## 4. First deploy + database schema
