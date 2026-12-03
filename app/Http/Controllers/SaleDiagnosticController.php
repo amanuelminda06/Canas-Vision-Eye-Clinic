@@ -18,10 +18,10 @@ use Throwable;
 /**
  * TEMPORARY deployment diagnostic for the "500 on Confirm sale" report.
  *
- * Replays exactly what SaleController::store writes — the receipt-counter
- * claim, the sale row and one line — inside a transaction that is ALWAYS
- * rolled back, and returns what the database said. OWNER-only; harmless on a
- * healthy database because nothing is committed.
+ * Replays the sale write — receipt claim, sale row, one line — but every step
+ * runs in its own transaction that is ALWAYS rolled back, so one failure can
+ * no longer poison the next step and the original exception is reported.
+ * OWNER-only; harmless on a healthy database because nothing is committed.
  *
  * Delete this controller and its route once the production error is known.
  */
@@ -33,12 +33,11 @@ class SaleDiagnosticController extends Controller
             'driver' => DB::connection()->getDriverName(),
             'database' => DB::connection()->getDatabaseName(),
             'timezone' => Settings::timezone(),
+            'transactionLevel' => DB::transactionLevel(),
             'tables' => [],
             'receiptCounter' => null,
             'maxReceiptNumber' => null,
-            'claim' => null,
-            'insert' => null,
-            'error' => null,
+            'steps' => [],
         ];
 
         foreach (['sales', 'sale_lines', 'receipt_counters', 'services'] as $table) {
@@ -53,25 +52,46 @@ class SaleDiagnosticController extends Controller
             $report['receiptCounter'] = DB::table('receipt_counters')->get()->all();
             $report['maxReceiptNumber'] = DB::table('sales')->max('receipt_number');
         } catch (Throwable $e) {
-            $report['error'] = $this->describe($e);
+            $report['tables']['readError'] = $this->describe($e);
         }
 
         $tz = Settings::timezone();
         $now = ClinicTime::nowUtc();
 
-        DB::beginTransaction();
+        // 1. BEGIN + a trivial statement only: is a bare transaction healthy?
+        $report['steps']['bareTransaction'] = $this->step(function (array &$c): void {
+            $c['pdoInTransaction'] = DB::connection()->getPdo()->inTransaction();
+            $c['select1'] = DB::selectOne('select 1 as ok')->ok;
+        });
 
-        try {
-            $receiptNumber = Receipt::nextReceiptNumber($now, $tz);
-            $report['claim'] = $receiptNumber;
+        // 2. The receipt claim, exactly as the sale path calls it.
+        $report['steps']['claim'] = $this->step(function (array &$c) use ($now, $tz): void {
+            $c['claim'] = Receipt::nextReceiptNumber($now, $tz);
+            $c['select1_after'] = DB::selectOne('select 1 as ok')->ok;
+            $c['counterRows'] = DB::table('receipt_counters')->get()->all();
+        });
 
-            $serviceId = DB::table('services')->orderBy('id')->value('id');
+        // 3. The same upsert through raw PDO, to separate SQL from Laravel.
+        $report['steps']['rawUpsert'] = $this->step(function (array &$c) use ($tz, $now): void {
+            $year = Receipt::receiptYear($now, $tz);
+            $c['exec'] = DB::connection()->getPdo()->exec(
+                'INSERT INTO receipt_counters (year, last_number) VALUES ('.$year.', 1)
+                 ON CONFLICT (year) DO UPDATE SET last_number = receipt_counters.last_number + 1',
+            );
+            $c['select1_after'] = DB::selectOne('select 1 as ok')->ok;
+        });
+
+        // 4. The full sale write, as SaleController::store performs it.
+        $report['steps']['saleWrite'] = $this->step(function (array &$c) use ($now, $tz, $request): void {
+            $c['receiptNumber'] = Receipt::nextReceiptNumber($now, $tz);
+            $c['serviceId'] = DB::table('services')->orderBy('id')->value('id');
 
             $saleId = (string) Str::ulid();
+            $c['saleId'] = $saleId;
 
             DB::table('sales')->insert([
                 'id' => $saleId,
-                'receipt_number' => $receiptNumber,
+                'receipt_number' => $c['receiptNumber'],
                 'patient_id' => null,
                 'doctor_id' => null,
                 'sale_date' => $now,
@@ -83,29 +103,54 @@ class SaleDiagnosticController extends Controller
                 'created_at' => $now,
                 'updated_at' => $now,
             ]);
+            $c['saleInserted'] = true;
 
-            if ($serviceId !== null) {
+            if ($c['serviceId'] !== null) {
                 DB::table('sale_lines')->insert([
                     'id' => (string) Str::ulid(),
                     'sale_id' => $saleId,
-                    'service_id' => $serviceId,
+                    'service_id' => $c['serviceId'],
                     'service_name_snapshot' => 'diagnostic (rolled back)',
                     'qty' => 1,
                     'unit_price' => '0.00',
                     'line_total' => '0.00',
                 ]);
+                $c['lineInserted'] = true;
             }
+        });
 
-            $report['insert'] = 'ok (rolled back)';
+        $report['ok'] = ! in_array(false, array_map(fn (array $s): bool => $s['ok'], $report['steps']), true);
+
+        return response()->json($report, 200, [], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
+    }
+
+    /**
+     * Runs $body inside a transaction that is always rolled back. Checks the
+     * body recorded before the failure are kept.
+     *
+     * @param  callable(array<string, mixed>&):void  $body
+     * @return array{ok: bool, checks: array<string, mixed>}
+     */
+    private function step(callable $body): array
+    {
+        $checks = [];
+
+        try {
+            DB::beginTransaction();
+
+            try {
+                $body($checks);
+                $ok = true;
+            } finally {
+                $checks['transactionLevel'] = DB::transactionLevel();
+                DB::rollBack();
+            }
         } catch (Throwable $e) {
-            $report['error'] = $this->describe($e);
-        } finally {
-            DB::rollBack();
+            $ok = false;
+            $checks['error'] = $this->describe($e);
         }
 
-        $report['ok'] = $report['error'] === null;
-
-        return response()->json($report, $report['ok'] ? 200 : 500, [], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
+        return ['ok' => $ok, 'checks' => $checks];
     }
 
     /** @return array<string, mixed> */
