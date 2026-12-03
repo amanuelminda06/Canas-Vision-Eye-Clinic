@@ -37,11 +37,19 @@ COPY composer.json composer.lock ./
 RUN composer install --no-dev --no-autoloader --no-scripts \
         --prefer-dist --no-interaction --no-progress
 
-# Application code (vendor/, node_modules/, .env, .git excluded via .dockerignore).
+# Application code.
 COPY . .
 
-# Finish the autoloader. Do NOT cache config here: env vars are injected by
-# Vercel at runtime, so caching at build time would bake empty values in.
+# Vercel's container builder does not consistently honor .dockerignore, so it
+# can copy the local .env, vendor/, node_modules/ and .git into the context.
+# Strip them explicitly: secrets must never be baked into an image, and local
+# artifacts must not override the Linux dependencies installed above.
+RUN rm -rf .git .vercel node_modules vendor \
+    && find . -maxdepth 1 -name '.env*' ! -name '.env.example' -delete
+
+# Finish the autoloader cleanly. Do NOT cache config here: env vars are
+# injected by Vercel at runtime, so caching at build time would bake empty
+# values in.
 RUN composer install --no-dev --optimize-autoloader --no-interaction --no-progress
 
 # Serve from public/ instead of the default document root.
