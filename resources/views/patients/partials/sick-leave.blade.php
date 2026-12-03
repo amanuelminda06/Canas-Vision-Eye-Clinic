@@ -63,7 +63,7 @@
     @if ($rows->isEmpty())
         <div class="card p-5 text-sm text-slate-500">
             <p>{{ __('patients.sickEmpty') }}</p>
-            <a href="{{ route('patients.show', $patient->id) }}?tab=sick" class="mt-2 inline-block text-xs font-medium text-orange-700 hover:underline">{{ __('patients.sickAddFirst') }}</a>
+            <a href="{{ route('patients.show', $patient->id) }}?tab=sick" class="mt-2 inline-block text-xs font-medium text-brand-700 hover:underline">{{ __('patients.sickAddFirst') }}</a>
         </div>
     @else
         <div class="card overflow-hidden p-0">
@@ -91,7 +91,7 @@
                             <td class="px-4 py-2 text-slate-500">{{ $row->recorded_by_name ?? '—' }}</td>
                             <td class="px-4 py-2 text-right">
                                 <div class="flex justify-end gap-2">
-                                    <a href="{{ route('patients.show', $patient->id) }}?tab=sick&edit={{ $row->id }}" class="text-xs font-medium text-orange-700 hover:underline">{{ __('common.edit') }}</a>
+                                    <a href="{{ route('patients.show', $patient->id) }}?tab=sick&edit={{ $row->id }}" class="text-xs font-medium text-brand-700 hover:underline">{{ __('common.edit') }}</a>
                                     <form method="POST" action="{{ route('patients.sick-leave.destroy', [$patient->id, $row->id]) }}"
                                           data-confirm="{{ __('patients.sickDeleteConfirm') }}">
                                         @csrf

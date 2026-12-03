@@ -26,10 +26,10 @@
     <meta property="og:url" content="{{ $seo['openGraph']['url'] ?? $base }}">
     <meta property="og:locale" content="en_ET">
     <meta property="og:locale:alternate" content="am_ET">
-    {{-- The hero image is 1200x630 — the Open Graph size. --}}
+    {{-- The hero image is 1600x900. --}}
     <meta property="og:image" content="{{ public_asset_url('/images/hero.jpg') ?? asset('images/hero.jpg') }}">
-    <meta property="og:image:width" content="1200">
-    <meta property="og:image:height" content="630">
+    <meta property="og:image:width" content="1600">
+    <meta property="og:image:height" content="900">
 
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="{{ $seo['twitter']['title'] ?? '' }}">
@@ -121,10 +121,10 @@
                         : 'border-slate-200 bg-slate-100' }}">
             <a href="/" class="flex min-w-0 items-center gap-3">
                 @if ($logo = public_asset_url('/images/logo.png'))
-                    {{-- The logo file is 271x183 (the transparent padding is
+                    {{-- The logo file is 480x221 (the transparent padding is
                          cropped off) — the intrinsic size keeps the header
                          from jumping while the image loads. --}}
-                    <img src="{{ $logo }}" alt="{{ $clinicName }}" width="271" height="183"
+                    <img src="{{ $logo }}" alt="{{ $clinicName }}" width="480" height="221"
                          class="h-8 w-auto shrink-0 sm:h-9" decoding="async"
                          data-fallback="hide">
                 @endif
@@ -216,7 +216,7 @@
             {{-- On a hero page the header floats over the picture, so the
                  announcement sits just below it instead of behind it. --}}
             <div id="announcements" role="region" aria-label="{{ __('site.announcementLabel') }}"
-                 class="relative z-20 bg-orange-500 px-4 py-2 text-center text-sm text-white {{ $headerOverlay ? 'mt-[var(--site-header-h)]' : '' }}">
+                 class="relative z-20 bg-brand-600 px-4 py-2 text-center text-sm text-white {{ $headerOverlay ? 'mt-[var(--site-header-h)]' : '' }}">
                 {{ Content::pick($locale, $siteContent['announcement_text']) }}
             </div>
         @endif

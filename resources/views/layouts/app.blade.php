@@ -40,7 +40,11 @@
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
             </button>
 
-            <a href="{{ route('dashboard') }}" class="text-sm font-semibold text-brand-800 md:text-base">{{ __('app.shortName') }}</a>
+            <a href="{{ route('dashboard') }}" class="flex min-w-0 shrink-0 items-center gap-2 text-sm font-semibold text-brand-800 md:text-base">
+                <img src="{{ asset('images/logo.png') }}" alt="" width="480" height="221"
+                     class="h-7 w-auto shrink-0" decoding="async">
+                <span class="truncate">{{ __('app.shortName') }}</span>
+            </a>
 
             {{-- Global search: OWNER + RECEPTION, hidden below sm (endpoint lands in slice 8) --}}
             @if (in_array($currentRole, [\App\Support\Roles::OWNER, \App\Support\Roles::RECEPTION], true))
