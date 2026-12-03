@@ -116,8 +116,16 @@ return new class extends Migration
         // silently falls back to `blob` — 64 KB on MySQL, which is far too
         // small (and SQLite hides the problem because its BLOB has no limit).
         // So the column is added with the exact type per driver.
-        if (DB::connection()->getDriverName() === 'mysql') {
+        $driver = DB::connection()->getDriverName();
+
+        if ($driver === 'mysql') {
             DB::statement('ALTER TABLE `stored_files` ADD COLUMN `data` MEDIUMBLOB NOT NULL');
+        } elseif ($driver === 'pgsql') {
+            // PostgreSQL has no driver-agnostic blob handling through PDO:
+            // pdo_pgsql returns bytea as a stream and rejects null bytes in
+            // ordinary text parameters. Store base64 text instead and let
+            // App\Support\Storage encode/decode on the pgsql driver.
+            DB::statement('ALTER TABLE stored_files ADD COLUMN data TEXT NOT NULL');
         } else {
             Schema::table('stored_files', function (Blueprint $table) {
                 $table->binary('data');

@@ -53,6 +53,18 @@ final class Receipt
     {
         $driver = DB::connection()->getDriverName();
 
+        if ($driver === 'pgsql') {
+            // PostgreSQL: the upsert returns the claimed value atomically.
+            $row = DB::selectOne(
+                'INSERT INTO receipt_counters (year, last_number) VALUES (?, 1)
+                 ON CONFLICT (year) DO UPDATE SET last_number = receipt_counters.last_number + 1
+                 RETURNING last_number',
+                [$year],
+            );
+
+            return (int) $row->last_number;
+        }
+
         if ($driver === 'sqlite') {
             // SQLite has no upsert-with-returning; tests serialize anyway.
             DB::statement(

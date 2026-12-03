@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Support;
 
 use App\Models\StoredFile;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Blob storage for uploaded images, ported from src/lib/database-storage.ts.
@@ -32,6 +33,15 @@ final class Storage
      */
     public const LEGACY_URL_PREFIX = '/api/uploads/';
 
+    /**
+     * PostgreSQL stores the blob as base64 text (see the stored_files
+     * migration); every other driver keeps raw bytes.
+     */
+    private static function usesBase64Storage(): bool
+    {
+        return DB::connection()->getDriverName() === 'pgsql';
+    }
+
     /** Stores bytes under a safe key and returns that key. */
     public static function put(string $key, string $data): string
     {
@@ -40,7 +50,7 @@ final class Storage
         StoredFile::create([
             'key' => $key,
             'mime_type' => self::detectMime($data),
-            'data' => $data,
+            'data' => self::usesBase64Storage() ? base64_encode($data) : $data,
         ]);
 
         return $key;
@@ -55,7 +65,15 @@ final class Storage
             return null;
         }
 
-        return (string) $file->getRawOriginal('data');
+        $raw = (string) $file->getRawOriginal('data');
+
+        if (self::usesBase64Storage()) {
+            $decoded = base64_decode($raw, true);
+
+            return $decoded === false ? $raw : $decoded;
+        }
+
+        return $raw;
     }
 
     /** Removes the object (no error when missing). */

@@ -13,9 +13,9 @@ FROM php:8.3-apache
 # image; only the missing extensions are installed here.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
-        git unzip libzip-dev libicu-dev \
+        git unzip libzip-dev libicu-dev libpq-dev \
     && docker-php-ext-install -j"$(nproc)" \
-        pdo_mysql bcmath intl zip \
+        pdo_mysql pdo_pgsql bcmath intl zip \
     && a2enmod rewrite headers \
     && rm -rf /var/lib/apt/lists/*
 
