@@ -10,6 +10,7 @@ use App\Models\Setting;
 use App\Models\Staff;
 use App\Models\User;
 use App\Support\Passwords;
+use App\Support\Storage;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
@@ -208,6 +209,10 @@ class DatabaseSeeder extends Seeder
      * the missing description is filled in. The legacy demo services are
      * deactivated, never deleted.
      *
+     * The `imageUrl` values point at the photos bundled in
+     * public/images/services/ (3:2, 1200x800) so the website never shows an
+     * empty card, even on a database that has no uploaded blobs.
+     *
      * @var list<array{nameEn: string, nameAm: string, category: string, price: string, displayOrder: int, imageUrl: string|null, receiptLabelEn?: string, receiptLabelAm?: string}>
      */
     private const SERVICES = [
@@ -217,7 +222,7 @@ class DatabaseSeeder extends Seeder
             'category' => 'consultation',
             'price' => '300.00',
             'displayOrder' => 1,
-            'imageUrl' => null,
+            'imageUrl' => '/images/services/general-eye-care.jpg',
         ],
         [
             'nameEn' => 'Eye Examination for Glasses (Modern Equipment)',
@@ -225,7 +230,7 @@ class DatabaseSeeder extends Seeder
             'category' => 'diagnostics',
             'price' => '500.00',
             'displayOrder' => 2,
-            'imageUrl' => null,
+            'imageUrl' => '/images/services/eye-exam-glasses.jpg',
         ],
         [
             'nameEn' => 'Glasses Making and Sales',
@@ -233,7 +238,7 @@ class DatabaseSeeder extends Seeder
             'category' => 'optical',
             'price' => '1500.00',
             'displayOrder' => 3,
-            'imageUrl' => null,
+            'imageUrl' => '/images/services/glasses-making-sales.jpg',
         ],
         [
             'nameEn' => 'Special Eye Exam and Follow-up for Diabetes and Blood Pressure Patients',
@@ -241,7 +246,7 @@ class DatabaseSeeder extends Seeder
             'category' => 'specialist',
             'price' => '400.00',
             'displayOrder' => 4,
-            'imageUrl' => null,
+            'imageUrl' => '/images/services/diabetic-eye-exam.jpg',
             'receiptLabelEn' => 'Specialist eye check-up',
             'receiptLabelAm' => 'ልዩ የዓይን ክትትል',
         ],
@@ -251,7 +256,7 @@ class DatabaseSeeder extends Seeder
             'category' => 'specialist',
             'price' => '400.00',
             'displayOrder' => 5,
-            'imageUrl' => null,
+            'imageUrl' => '/images/services/childrens-eye-exam.jpg',
         ],
         [
             'nameEn' => 'Minor Eye Surgery',
@@ -259,7 +264,7 @@ class DatabaseSeeder extends Seeder
             'category' => 'surgery',
             'price' => '5000.00',
             'displayOrder' => 6,
-            'imageUrl' => null,
+            'imageUrl' => '/images/services/minor-eye-surgery.jpg',
         ],
     ];
 
@@ -276,11 +281,17 @@ class DatabaseSeeder extends Seeder
 
             if ($existing !== null) {
                 // The clinic owns the price and the flags — only fill in what
-                // is missing.
+                // is missing. A picture the clinic uploaded is kept; one that
+                // no longer resolves (an upload lost with the old database) is
+                // replaced by the bundled photo.
+                $imageUrl = $this->serviceImageResolves($existing->image_url)
+                    ? $existing->image_url
+                    : $service['imageUrl'];
+
                 $existing->forceFill(array_filter([
                     'name_am' => $existing->name_am ?? $service['nameAm'],
                     'category' => $existing->category ?: $service['category'],
-                    'image_url' => $existing->image_url ?? $service['imageUrl'],
+                    'image_url' => $imageUrl,
                     'receipt_label_en' => $existing->receipt_label_en ?? ($service['receiptLabelEn'] ?? null),
                     'receipt_label_am' => $existing->receipt_label_am ?? ($service['receiptLabelAm'] ?? null),
                 ], static fn ($value): bool => $value !== null))->save();
@@ -304,6 +315,28 @@ class DatabaseSeeder extends Seeder
                 'image_url' => $service['imageUrl'],
             ]);
         }
+    }
+
+    /**
+     * True when a service image still leads to a picture.
+     *
+     * Two kinds of value are valid: a bundled static path that exists in
+     * public/, and an uploaded blob that is still in the store. Anything else
+     * would render a broken image on the website.
+     */
+    private function serviceImageResolves(?string $url): bool
+    {
+        if ($url === null || $url === '') {
+            return false;
+        }
+
+        $key = Storage::keyFromUrl($url);
+
+        if ($key === null) {
+            return is_file(public_path(ltrim($url, '/')));
+        }
+
+        return Storage::get($key) !== null;
     }
 
     /**
