@@ -53,19 +53,18 @@ Smoke script (`scripts/smoke.sh` §11) asserts literal strings: `/sales` contain
   ∧ `Number.isInteger(value)` ∧ `value >= 1`.
 - `receiptYear(date, tz)` = `Number(clinicDateKey(date, tz).slice(0, 4))` — **calendar year in the clinic tz**
   (Addis is UTC+3: `2026-12-31T20:30Z` → 2026; `21:30Z` → 2027).
-- **Concurrency (exact)**: the claim runs **inside the sale transaction** and takes a row lock:
+- **Concurrency (exact)**: one atomic statement per claim, executed **inside the sale transaction**:
   ```sql
-  INSERT INTO "ReceiptCounter" ("year", "lastNumber") VALUES ($year, 0)
-  ON CONFLICT ("year") DO NOTHING;
-  UPDATE "ReceiptCounter" SET "lastNumber" = "lastNumber" + 1 WHERE "year" = $year;
+  INSERT INTO "ReceiptCounter" ("year", "lastNumber")
+  VALUES ($year, 1)
+  ON CONFLICT ("year") DO UPDATE SET "lastNumber" = "ReceiptCounter"."lastNumber" + 1
+  RETURNING "lastNumber"
   ```
-  The `UPDATE` takes a row lock on the conflicting `ReceiptCounter` row, so concurrent claims serialize and never
+  Postgres takes a row lock on the conflicting `ReceiptCounter` row, so concurrent claims serialize and never
   share a number; because it runs in the same transaction as `sale.create`, a failed/rolled-back sale rolls the
   counter back too → **no gaps**. `nextReceiptNumber(tx, now, tz)` = claim + format in one call.
-  A prepared `INSERT … RETURNING` is **not** used on PostgreSQL: on Neon's pooled connection it aborts the
-  surrounding transaction (later statements fail with `25P02`) even though it returns the number.
-- Laravel port: the same two `DB::unprepared(...)` statements plus a read inside the `DB::transaction` that also
-  creates the sale; `Sale.receiptNumber` also `UNIQUE` as a backstop.
+- Laravel port: identical SQL via `DB::selectOne(...)`/`DB::statement` inside `DB::transaction` that also creates
+  the sale (Postgres, so `ON CONFLICT … RETURNING` is available); `Sale.receiptNumber` also `UNIQUE` as a backstop.
   Table: `receipt_counters(year INT PK, last_number INT DEFAULT 0)`.
 
 ### 2.3 `lines.ts` — server-side price snapshots, exact computation
