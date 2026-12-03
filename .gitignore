@@ -29,3 +29,5 @@ Thumbs.db
 
 # Local backups
 /backups
+.vercel
+.env*
