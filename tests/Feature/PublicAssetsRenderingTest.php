@@ -66,8 +66,8 @@ class PublicAssetsRenderingTest extends TestCase
         $this->assertStringContainsString('src="'.asset('images/hero.jpg').'"', $html);
 
         // The intrinsic size is declared, so the page does not jump.
-        $this->assertStringContainsString('width="1119"', $html);
-        $this->assertStringContainsString('height="630"', $html);
+        $this->assertStringContainsString('width="1600"', $html);
+        $this->assertStringContainsString('height="900"', $html);
 
         // The hero is the LCP element: it must not be lazy.
         $this->assertStringContainsString('loading="eager"', $html);
@@ -87,8 +87,8 @@ class PublicAssetsRenderingTest extends TestCase
         $this->assertStringContainsString('src="'.asset('images/logo.png').'"', $html);
 
         // The intrinsic size and the alt text are declared.
-        $this->assertStringContainsString('width="271"', $html);
-        $this->assertStringContainsString('height="183"', $html);
+        $this->assertStringContainsString('width="480"', $html);
+        $this->assertStringContainsString('height="221"', $html);
         $this->assertStringContainsString('alt="'.__('app.name').'"', $html);
     }
 

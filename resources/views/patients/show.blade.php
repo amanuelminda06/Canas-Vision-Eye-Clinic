@@ -130,7 +130,7 @@
                         @endif
                         <div class="flex flex-col gap-2">
                             <input id="idPhoto" name="idPhoto" type="file" accept="image/png,image/jpeg,image/webp" capture="environment"
-                                   class="text-xs text-slate-600 file:mr-2 file:rounded-md file:border-0 file:bg-orange-50 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-orange-700 hover:file:bg-orange-100">
+                                   class="text-xs text-slate-600 file:mr-2 file:rounded-md file:border-0 file:bg-brand-50 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-brand-700 hover:file:bg-brand-100">
                             <div class="flex flex-wrap gap-2">
                                 <button type="button" class="btn-secondary text-xs" data-id-photo-upload>{{ __('patients.idPhotoUpload') }}</button>
                                 <button type="button" class="btn-secondary text-xs" data-id-photo-capture>{{ __('patients.idPhotoCapture') }}</button>

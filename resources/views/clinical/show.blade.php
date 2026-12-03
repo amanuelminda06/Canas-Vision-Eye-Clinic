@@ -211,7 +211,7 @@
                             <div class="flex items-center gap-2">
                                 @if ($visit->can_edit)
                                     <a href="{{ route('clinical.show', $patient->id) }}?edit={{ $visit->id }}#visit-form"
-                                       class="text-xs font-medium text-orange-700 hover:underline">{{ __('common.edit') }}</a>
+                                       class="text-xs font-medium text-brand-700 hover:underline">{{ __('common.edit') }}</a>
                                 @else
                                     <span class="text-xs text-slate-400">
                                         {{ $visit->lock_reason === VisitEditPolicy::DAY_PASSED ? __('clinical.lockedDayPassed') : __('clinical.lockedNotAuthor') }}

@@ -11,7 +11,7 @@
                  with a high priority. A broken file falls back to a
                  neutral block of the same shape — never a broken box. --}}
             <img src="{{ $hero }}" alt="{{ __('site.home.heroImageAlt') }}"
-                 width="1119" height="630"
+                 width="1600" height="900"
                  loading="eager" fetchpriority="high" decoding="async"
                  class="absolute inset-0 -z-10 h-full w-full object-cover"
                  data-fallback="placeholder">
@@ -60,7 +60,7 @@
             <ul class="mt-4 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
                 @for ($i = 1; $i <= 3; $i++)
                     <li class="reveal flex gap-3">
-                        <span class="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-orange-50 text-orange-600">
+                        <span class="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-600">
                             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
                         </span>
                         <span>
@@ -178,7 +178,7 @@
     @endif
 
     {{-- CTA --}}
-    <section class="bg-orange-500">
+    <section class="bg-brand-600">
         <div class="mx-auto max-w-6xl px-4 py-12 text-center text-white">
             <h2 class="text-2xl font-semibold">{{ __('site.home.ctaTitle') }}</h2>
             <p class="mt-2 text-sm">{{ __('site.home.ctaText') }}</p>

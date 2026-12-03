@@ -65,7 +65,7 @@
                                     @endif
                                 </td>
                                 <td class="px-4 py-2 text-right">
-                                    <a href="{{ route('clinical.show', $row->id) }}" class="text-xs font-medium text-orange-700 hover:underline">{{ __('clinical.openRecord') }}</a>
+                                    <a href="{{ route('clinical.show', $row->id) }}" class="text-xs font-medium text-brand-700 hover:underline">{{ __('clinical.openRecord') }}</a>
                                 </td>
                             </tr>
                         @endforeach
