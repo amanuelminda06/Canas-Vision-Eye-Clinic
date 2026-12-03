@@ -3,6 +3,7 @@ set -e
 
 # Vercel containers have a read-only root filesystem; only /tmp is writable.
 mkdir -p /tmp/apache2 /tmp/apache2/socks /tmp/laravel/views /tmp/laravel/cache
+chown -R www-data:www-data /tmp/apache2 /tmp/laravel
 
 # Build the runtime caches from the environment Vercel injects. All cache
 # paths are redirected to /tmp via APP_*_CACHE / VIEW_COMPILED_PATH.
