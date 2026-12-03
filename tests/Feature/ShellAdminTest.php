@@ -232,7 +232,7 @@ class ShellAdminTest extends TestCase
         $owner = $this->createUser(['role' => Roles::OWNER]);
 
         $this->actingAs($owner)->post('/settings', [
-            'clinic_name' => 'Vision Eye Clinic',
+            'clinic_name' => 'Canas Vision Eye Clinic',
             'currency' => 'ETB',
             'timezone' => 'Africa/Addis_Ababa',
             'reminder_send_time' => '14:00',
@@ -247,7 +247,7 @@ class ShellAdminTest extends TestCase
             'group_sms_max_recipients' => 15,
         ])->assertRedirect();
 
-        $this->assertSame('Vision Eye Clinic', (string) Setting::query()->where('key', 'clinic_name')->value('value'));
+        $this->assertSame('Canas Vision Eye Clinic', (string) Setting::query()->where('key', 'clinic_name')->value('value'));
 
         $this->assertDatabaseHas('audit_logs', [
             'entity' => 'Setting',

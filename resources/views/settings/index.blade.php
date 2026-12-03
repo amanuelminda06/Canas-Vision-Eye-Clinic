@@ -36,7 +36,7 @@
                 <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <div>
                         <label class="label text-xs" for="clinic_name">{{ __('settings.clinicName') }}</label>
-                        <input class="input-field text-sm" id="clinic_name" name="clinic_name" maxlength="100" value="{{ $value('clinic_name', 'Vision Eye Clinic') }}">
+                        <input class="input-field text-sm" id="clinic_name" name="clinic_name" maxlength="100" value="{{ $value('clinic_name', 'Canas Vision Eye Clinic') }}">
                         @error('clinic_name')<p class="text-xs text-red-600">{{ $tv($message) }}</p>@enderror
                     </div>
                     <div>

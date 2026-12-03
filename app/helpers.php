@@ -186,7 +186,7 @@ if (! function_exists('public_asset_url')) {
      *
      * The URL is built with asset(), so it follows APP_URL and the forced
      * https scheme: on the Plesk host (behind the nginx proxy) the pages
-     * must link to https://visioneye.clinic.et/… and never to http:// —
+     * must link to https://canasvisioneyeclinic.vercel.app/… and never to http:// —
      * an http:// asset on an https page is blocked as mixed content and the
      * stylesheet, the logo or the hero image silently disappears.
      *

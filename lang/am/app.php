@@ -3,8 +3,8 @@
 // Generated from messages/am.json — do not edit by hand; edit the JSON and re-run scripts/convert-messages.php
 
 return [
-    'name' => 'ቪሽን የአይን ክሊኒክ',
-    'shortName' => 'ቪሽን ERP',
+    'name' => 'ካናስ የአይን ክሊኒክ',
+    'shortName' => 'ካናስ ERP',
     'searchPlaceholder' => 'ፈልግ…',
     'searchEmpty' => 'ምንም አልተገኘም',
     'searchSearching' => 'በመፈለግ ላይ…',

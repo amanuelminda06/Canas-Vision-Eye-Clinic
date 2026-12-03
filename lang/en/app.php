@@ -3,8 +3,8 @@
 // Generated from messages/en.json — do not edit by hand; edit the JSON and re-run scripts/convert-messages.php
 
 return [
-    'name' => 'Vision Eye Clinic',
-    'shortName' => 'Vision ERP',
+    'name' => 'Canas Vision Eye Clinic',
+    'shortName' => 'Canas Vision ERP',
     'searchPlaceholder' => 'Search…',
     'searchEmpty' => 'No matches',
     'searchSearching' => 'Searching…',

@@ -54,7 +54,7 @@ class PatientFeatureFlagsTest extends TestCase
     private function settingsPayload(array $overrides = []): array
     {
         return array_merge([
-            'clinic_name' => 'Vision Eye Clinic',
+            'clinic_name' => 'Canas Vision Eye Clinic',
             'currency' => 'ETB',
             'timezone' => 'Africa/Addis_Ababa',
             'reminder_send_time' => '14:00',

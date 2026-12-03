@@ -95,7 +95,7 @@ final class PublicQueries
     public static function getClinicProfile(): array
     {
         return [
-            'name' => (string) Settings::get('clinic_name', 'Vision Eye Clinic'),
+            'name' => (string) Settings::get('clinic_name', 'Canas Vision Eye Clinic'),
             'timezone' => Settings::timezone(),
             'workingHours' => Settings::get('working_hours', []),
             'reviewLink' => (string) Settings::get('review_link', ''),

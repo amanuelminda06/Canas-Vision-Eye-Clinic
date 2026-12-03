@@ -76,8 +76,8 @@ final class Content
             'am' => 'ይህ ድህረ ገጽ ለአጠቃላይ መረጃ ብቻ ነው፤ የህክምና ምክርን አይተካም።',
         ],
         'privacy_body' => [
-            'en' => 'PLACEHOLDER — This privacy policy has not been finalised. Vision Eye Clinic collects the information you submit through the appointment request form (your name, phone number, preferred date and time) only to contact you about your request. We do not ask for or store medical details on this website. The clinic must replace this text with its reviewed privacy policy before launch.',
-            'am' => 'ጊዜያዊ — ይህ የግላዊነት ፖሊሲ አልተጠናቀቀም። ቪዥን የዓይን ክሊኒክ በቀጠሮ ጥያቄ ቅጽ የሚያስገቡትን መረጃ (ስምዎን፣ ስልክ ቁጥርዎን፣ የሚፈልጉትን ቀንና ሰዓት) ስለ ጥያቄዎ ለማግኘት ብቻ ይሰበስባል። በዚህ ድህረ ገጽ የህክምና ዝርዝር አንጠይቅም አናከማችም። ክሊኒኩ ከመጀመሩ በፊት ይህን ጽሑፍ በተገመገመ የግላዊነት ፖሊሲ መተካት አለበት።',
+            'en' => 'PLACEHOLDER — This privacy policy has not been finalised. Canas Vision Eye Clinic collects the information you submit through the appointment request form (your name, phone number, preferred date and time) only to contact you about your request. We do not ask for or store medical details on this website. The clinic must replace this text with its reviewed privacy policy before launch.',
+            'am' => 'ጊዜያዊ — ይህ የግላዊነት ፖሊሲ አልተጠናቀቀም። ካናስ የዓይን ክሊኒክ በቀጠሮ ጥያቄ ቅጽ የሚያስገቡትን መረጃ (ስምዎን፣ ስልክ ቁጥርዎን፣ የሚፈልጉትን ቀንና ሰዓት) ስለ ጥያቄዎ ለማግኘት ብቻ ይሰበስባል። በዚህ ድህረ ገጽ የህክምና ዝርዝር አንጠይቅም አናከማችም። ክሊኒኩ ከመጀመሩ በፊት ይህን ጽሑፍ በተገመገመ የግላዊነት ፖሊሲ መተካት አለበት።',
         ],
         'announcement_text' => [
             'en' => '',
@@ -119,17 +119,19 @@ final class Content
             'en' => 'https://maps.app.goo.gl/Cyye5QKD3qjUWVXA6',
             'am' => 'https://maps.app.goo.gl/Cyye5QKD3qjUWVXA6',
         ],
+        // Left blank until the clinic's own accounts exist; the footer hides
+        // a platform when its value is empty (set them in Website Content).
         'social_tiktok' => [
-            'en' => 'https://tiktok.com/@visioneyeclinic',
-            'am' => 'https://tiktok.com/@visioneyeclinic',
+            'en' => '',
+            'am' => '',
         ],
         'social_instagram' => [
-            'en' => 'https://instagram.com/visioneyeclinic',
-            'am' => 'https://instagram.com/visioneyeclinic',
+            'en' => '',
+            'am' => '',
         ],
         'social_telegram' => [
-            'en' => 'https://t.me/visioneyeclinic',
-            'am' => 'https://t.me/visioneyeclinic',
+            'en' => '',
+            'am' => '',
         ],
         'doctors_intro' => [
             'en' => 'Meet the team behind your bright view — our ophthalmologists and optometrists combine modern equipment with attentive, personal care.',

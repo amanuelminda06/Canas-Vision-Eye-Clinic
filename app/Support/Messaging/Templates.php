@@ -21,8 +21,8 @@ final class Templates
         'date' => 'Mon 12 Oct',
         'time' => '10:00',
         'doctor' => 'Dr. Abebe Kebede',
-        'clinic' => 'Vision Eye Clinic',
-        'review_link' => 'https://g.page/vision-eye-clinic/review',
+        'clinic' => 'Canas Vision Eye Clinic',
+        'review_link' => '',
         'reopen_date' => 'Mon 19 Oct',
     ];
 

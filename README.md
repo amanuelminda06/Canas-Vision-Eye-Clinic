@@ -1,6 +1,6 @@
-# Vision Eye Clinic ERP
+# Canas Vision Eye Clinic ERP
 
-Single-tenant clinic ERP for Vision Eye Clinic: a **bilingual public website**
+Single-tenant clinic ERP for Canas Vision Eye Clinic: a **bilingual public website**
 (marketing pages, booking, live "on duty" doctors, CMS-lite, SEO) plus lite
 clinic management (users, staff, settings, audit trail, patients, services,
 sales/POS + revenue, HR lite — shifts/schedule, leave approvals — and
