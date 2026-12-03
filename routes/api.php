@@ -33,5 +33,7 @@ Route::get('/public/doctors/{id}/photo', [PublicImageController::class, 'doctorP
 Route::get('/public/services/{id}/image', [PublicImageController::class, 'serviceImage'])
     ->name('public.services.image');
 
-// The cron entry for the message jobs (bearer CRON_SECRET).
-Route::post('/jobs/messages', [MessageApiController::class, 'jobs'])->name('jobs.messages');
+// The cron entry for the message jobs (bearer CRON_SECRET). Vercel Cron
+// sends GET requests, so accept both GET (Vercel) and POST (manual/Plesk).
+Route::match(['get', 'post'], '/jobs/messages', [MessageApiController::class, 'jobs'])
+    ->name('jobs.messages');

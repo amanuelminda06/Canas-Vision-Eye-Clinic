@@ -1,0 +1,29 @@
+# Version control / local env
+.git
+.gitignore
+.gitattributes
+.env
+.env.*
+!.env.example
+
+# Installed dependencies (rebuilt inside the image)
+vendor
+node_modules
+
+# Build/test noise
+.phpunit.result.cache
+.phpunit.cache
+*.log
+nohup.out
+
+# Not needed at runtime
+tests
+docs
+.pint.cache
+
+# Writable runtime dirs (contents are generated)
+storage/logs/*
+storage/framework/cache/*
+storage/framework/sessions/*
+storage/framework/views/*
+storage/framework/testing/*
