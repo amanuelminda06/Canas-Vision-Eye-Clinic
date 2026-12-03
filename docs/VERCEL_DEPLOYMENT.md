@@ -30,10 +30,20 @@ Save: `DB_CONNECTION`, `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`,
 - PostgreSQL stores `stored_files.data` as base64 text (PDO `bytea` is
   unreliable); MySQL keeps `MEDIUMBLOB`. This is handled in code and the
   migration.
-- The receipt counter uses an `INSERT … ON CONFLICT DO NOTHING` plus an
-  `UPDATE` (no `RETURNING`) on PostgreSQL and `LAST_INSERT_ID` on MySQL.
-  A prepared `INSERT … RETURNING` aborts the surrounding transaction on the
-  pooled Neon connection, so it is avoided.
+- **Pooled connections must use emulated prepares.** PgBouncer runs in
+  transaction mode and renames protocol-level prepared statements, while
+  `pdo_pgsql` frees each one with a SQL `DEALLOCATE`. That `DEALLOCATE` fails,
+  Postgres aborts the enclosing transaction, and the next statement dies with
+  `SQLSTATE[25P02]` — with no log line, because `pdo_pgsql` discards the
+  deallocation error. This silently broke every multi-statement transaction
+  (sale creation). `config/database.php` therefore sets `pooled` on the pgsql
+  connection when `DB_HOST` looks like a Neon pooler host, which makes
+  Laravel stamp `PDO::ATTR_EMULATE_PREPARES => true` and send plain queries.
+  Override with `DB_POOLED=true|false`; the direct endpoint used for
+  migrations is derived from the pooled host (strip `-pooler`) or set it
+  explicitly with `DB_DIRECT_HOST`.
+- The receipt counter uses `INSERT … ON CONFLICT … RETURNING` on PostgreSQL
+  and `LAST_INSERT_ID` on MySQL.
 
 ## 2. Import the repository into Vercel
 
@@ -71,6 +81,8 @@ Production (and Preview if you use it).
 | `DB_DATABASE` | `canas` (dedicated database; not the legacy `neondb`) |
 | `DB_USERNAME` | `neondb_owner` |
 | `DB_PASSWORD` | database password |
+| `DB_POOLED` | optional — `true`/`false`; defaults to `true` when `DB_HOST` contains `-pooler.` and `neon.tech` |
+| `DB_DIRECT_HOST` | optional — non-pooled Neon host for migrations; defaults to the pooled host with `-pooler.` stripped |
 | `DB_SSLMODE` | `require` (Neon) |
 | `SESSION_DRIVER` | `database` |
 | `CACHE_STORE` | `database` |

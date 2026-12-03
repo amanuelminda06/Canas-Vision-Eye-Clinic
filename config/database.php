@@ -3,6 +3,24 @@
 use Illuminate\Support\Str;
 use Pdo\Mysql;
 
+/*
+| Neon hands out a pooled host (`…-pooler.…neon.tech`) that sits behind
+| PgBouncer in transaction mode. There, pdo_pgsql releases each prepared
+| statement with a SQL `DEALLOCATE`, which the pooler answers with an error
+| because it renamed the statements server side. pdo_pgsql drops that error,
+| but Postgres has already aborted the transaction, so the next statement in
+| it fails with SQLSTATE 25P02 — inside a sale transaction that silently broke
+| "Confirm sale". Pooled mode switches pdo_pgsql to emulated prepares (no
+| server-side statements at all), and the direct endpoint is used for
+| migrations and other session-level work.
+*/
+$pgHost = (string) env('DB_HOST', '');
+$pooledPostgres = str_contains($pgHost, '-pooler.') && str_contains($pgHost, 'neon.tech');
+$directPostgresHost = env(
+    'DB_DIRECT_HOST',
+    $pooledPostgres ? str_replace('-pooler.', '.', $pgHost) : null,
+);
+
 return [
 
     /*
@@ -97,6 +115,10 @@ return [
             'prefix_indexes' => true,
             'search_path' => 'public',
             'sslmode' => env('DB_SSLMODE', 'prefer'),
+            'pooled' => (bool) env('DB_POOLED', $pooledPostgres),
+            'direct' => is_string($directPostgresHost) && $directPostgresHost !== ''
+                ? ['host' => $directPostgresHost]
+                : [],
         ],
 
         'sqlsrv' => [
