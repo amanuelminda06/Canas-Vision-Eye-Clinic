@@ -32,12 +32,14 @@ class ClinicalVisit extends Model
         'right_eye_axis',
         'right_eye_intraocular_pressure',
         'right_eye_findings',
+        'right_eye_drugs',
         'left_eye_visual_acuity',
         'left_eye_sphere',
         'left_eye_cylinder',
         'left_eye_axis',
         'left_eye_intraocular_pressure',
         'left_eye_findings',
+        'left_eye_drugs',
     ];
 
     protected function casts(): array

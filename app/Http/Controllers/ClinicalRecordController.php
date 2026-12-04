@@ -219,9 +219,11 @@ class ClinicalRecordController extends Controller
         $keys = [
             'visitDate', 'chiefComplaint', 'notes',
             'rightEyeVisualAcuity', 'rightEyeSphere', 'rightEyeCylinder',
-            'rightEyeAxis', 'rightEyeIntraocularPressure', 'rightEyeFindings',
+            'rightEyeAxis',             'rightEyeIntraocularPressure', 'rightEyeFindings',
+            'rightEyeDrugs',
             'leftEyeVisualAcuity', 'leftEyeSphere', 'leftEyeCylinder',
             'leftEyeAxis', 'leftEyeIntraocularPressure', 'leftEyeFindings',
+            'leftEyeDrugs',
         ];
 
         $input = [];
@@ -261,12 +263,14 @@ class ClinicalRecordController extends Controller
             'rightEyeAxis' => $visit->right_eye_axis,
             'rightEyeIntraocularPressure' => $visit->right_eye_intraocular_pressure,
             'rightEyeFindings' => $visit->right_eye_findings,
+            'rightEyeDrugs' => $visit->right_eye_drugs,
             'leftEyeVisualAcuity' => $visit->left_eye_visual_acuity,
             'leftEyeSphere' => $visit->left_eye_sphere,
             'leftEyeCylinder' => $visit->left_eye_cylinder,
             'leftEyeAxis' => $visit->left_eye_axis,
             'leftEyeIntraocularPressure' => $visit->left_eye_intraocular_pressure,
             'leftEyeFindings' => $visit->left_eye_findings,
+            'leftEyeDrugs' => $visit->left_eye_drugs,
         ];
     }
 
