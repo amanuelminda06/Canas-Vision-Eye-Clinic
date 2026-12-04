@@ -28,12 +28,14 @@ class ClinicalVisitFactory extends Factory
             'right_eye_axis' => null,
             'right_eye_intraocular_pressure' => null,
             'right_eye_findings' => null,
+            'right_eye_drugs' => null,
             'left_eye_visual_acuity' => null,
             'left_eye_sphere' => null,
             'left_eye_cylinder' => null,
             'left_eye_axis' => null,
             'left_eye_intraocular_pressure' => null,
             'left_eye_findings' => null,
+            'left_eye_drugs' => null,
         ];
     }
 }

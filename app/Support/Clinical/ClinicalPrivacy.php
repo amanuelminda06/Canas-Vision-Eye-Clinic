@@ -40,6 +40,8 @@ final class ClinicalPrivacy
         'leftEyeIntraocularPressure', 'left_eye_intraocular_pressure',
         'rightEyeFindings', 'right_eye_findings',
         'leftEyeFindings', 'left_eye_findings',
+        'rightEyeDrugs', 'right_eye_drugs',
+        'leftEyeDrugs', 'left_eye_drugs',
     ];
 
     /**

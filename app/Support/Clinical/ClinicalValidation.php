@@ -30,6 +30,8 @@ final class ClinicalValidation
 
     public const MAX_AXIS_CHARS = 8;
 
+    public const MAX_DRUGS_CHARS = 2000;
+
     /**
      * Visit form field → database column. The validation errors keep the form
      * field names; the persisted values use the model's snake_case columns.
@@ -41,6 +43,8 @@ final class ClinicalValidation
         'notes' => 'notes',
         'rightEyeFindings' => 'right_eye_findings',
         'leftEyeFindings' => 'left_eye_findings',
+        'rightEyeDrugs' => 'right_eye_drugs',
+        'leftEyeDrugs' => 'left_eye_drugs',
         'rightEyeVisualAcuity' => 'right_eye_visual_acuity',
         'leftEyeVisualAcuity' => 'left_eye_visual_acuity',
         'rightEyeSphere' => 'right_eye_sphere',
@@ -100,6 +104,8 @@ final class ClinicalValidation
             'notes' => self::MAX_NOTE_CHARS,
             'rightEyeFindings' => self::MAX_FINDINGS_CHARS,
             'leftEyeFindings' => self::MAX_FINDINGS_CHARS,
+            'rightEyeDrugs' => self::MAX_DRUGS_CHARS,
+            'leftEyeDrugs' => self::MAX_DRUGS_CHARS,
             'rightEyeVisualAcuity' => self::MAX_ACUITY_CHARS,
             'leftEyeVisualAcuity' => self::MAX_ACUITY_CHARS,
             'rightEyeSphere' => self::MAX_REFRACTION_CHARS,
