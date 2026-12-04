@@ -217,12 +217,12 @@
                             </td>
                         </tr>
 
-                        {{-- Refraction: sphere / cylinder @ axis --}}
+                        {{-- Refraction: sphere / cylinder @ axis (side by side in one row) --}}
                         <tr>
                             <td class="px-3 py-2 text-xs font-medium text-slate-500">{{ __('clinical.rx') }}</td>
                             <td class="px-3 py-2">
-                                <div class="space-y-2">
-                                    <div>
+                                <div class="flex flex-col sm:flex-row gap-2 sm:items-baseline">
+                                    <div class="flex flex-col gap-1">
                                         <label class="label block text-xs" for="leftEye-sphere">{{ __('clinical.sphere') }}</label>
                                         <input class="input-field" id="leftEye-sphere" name="leftEyeSphere" type="text" maxlength="16"
                                                value="{{ $left['sphere'] }}"
@@ -232,7 +232,7 @@
                                             <p role="alert" class="mt-1 text-xs font-medium text-red-600">{{ field_error($message) }}</p>
                                         @enderror
                                     </div>
-                                    <div>
+                                    <div class="flex flex-col gap-1">
                                         <label class="label block text-xs" for="leftEye-cylinder">{{ __('clinical.cylinder') }}</label>
                                         <input class="input-field" id="leftEye-cylinder" name="leftEyeCylinder" type="text" maxlength="16"
                                                value="{{ $left['cylinder'] }}"
@@ -242,7 +242,7 @@
                                             <p role="alert" class="mt-1 text-xs font-medium text-red-600">{{ field_error($message) }}</p>
                                         @enderror
                                     </div>
-                                    <div>
+                                    <div class="flex flex-col gap-1">
                                         <label class="label block text-xs" for="leftEye-axis">{{ __('clinical.axis') }}</label>
                                         <input class="input-field" id="leftEye-axis" name="leftEyeAxis" type="text" maxlength="8"
                                                value="{{ $left['axis'] }}"
@@ -255,8 +255,8 @@
                                 </div>
                             </td>
                             <td class="px-3 py-2">
-                                <div class="space-y-2">
-                                    <div>
+                                <div class="flex flex-col sm:flex-row gap-2 sm:items-baseline">
+                                    <div class="flex flex-col gap-1">
                                         <label class="label block text-xs" for="rightEye-sphere">{{ __('clinical.sphere') }}</label>
                                         <input class="input-field" id="rightEye-sphere" name="rightEyeSphere" type="text" maxlength="16"
                                                value="{{ $right['sphere'] }}"
@@ -266,7 +266,7 @@
                                             <p role="alert" class="mt-1 text-xs font-medium text-red-600">{{ field_error($message) }}</p>
                                         @enderror
                                     </div>
-                                    <div>
+                                    <div class="flex flex-col gap-1">
                                         <label class="label block text-xs" for="rightEye-cylinder">{{ __('clinical.cylinder') }}</label>
                                         <input class="input-field" id="rightEye-cylinder" name="rightEyeCylinder" type="text" maxlength="16"
                                                value="{{ $right['cylinder'] }}"
@@ -276,7 +276,7 @@
                                             <p role="alert" class="mt-1 text-xs font-medium text-red-600">{{ field_error($message) }}</p>
                                         @enderror
                                     </div>
-                                    <div>
+                                    <div class="flex flex-col gap-1">
                                         <label class="label block text-xs" for="rightEye-axis">{{ __('clinical.axis') }}</label>
                                         <input class="input-field" id="rightEye-axis" name="rightEyeAxis" type="text" maxlength="8"
                                                value="{{ $right['axis'] }}"
