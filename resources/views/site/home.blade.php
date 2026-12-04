@@ -25,7 +25,22 @@
 
         <div class="mx-auto max-w-6xl px-4 pb-14 pt-[var(--site-header-h)] sm:pb-20">
             <div class="max-w-2xl pt-10 sm:pt-16">
-                <span class="inline-flex rounded-full bg-brand-100 px-3 py-1 text-xs font-medium text-brand-800">
+                @php
+                    $clinicName = \App\Support\Settings::get('clinic_name', 'Canas Vision Eye Clinic');
+                @endphp
+
+                @if ($logo = public_asset_url('/images/logo.png'))
+                    {{-- The logo is 480x221; intrinsic size keeps the hero
+                         from jumping while it loads. --}}
+                    <img src="{{ $logo }}" alt="{{ $clinicName }}" width="480" height="221"
+                         class="h-9 w-auto shrink-0 mb-3 sm:h-10 sm:mb-4" decoding="async"
+                         data-fallback="hide">
+                @endif
+                <div class="flex flex-col items-start gap-1">
+                    <span class="text-base font-semibold text-white sm:text-lg">{{ $clinicName }}</span>
+                    <span class="text-xs text-slate-300 sm:text-sm">{{ __('site.clinicNameAm') }}</span>
+                </div>
+                <span class="inline-flex rounded-full bg-brand-100 px-3 py-1 text-xs font-medium text-brand-800 mt-3 sm:mt-4">
                     {{ \App\Support\PublicSite\Content::pick(app()->getLocale(), $content['hero_promise']) }}
                 </span>
                 <h1 class="mt-4 text-3xl font-semibold text-white sm:text-4xl lg:text-5xl">
@@ -81,7 +96,7 @@
         @if ($services === [])
             <div class="mt-6 rounded-xl border border-dashed border-brand-200 p-6 text-sm text-slate-600">{{ __('site.services.empty') }}</div>
         @else
-            <div class="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            <div class="mt-6 grid gap-5 grid-cols-2 sm:grid-cols-3 lg:grid-cols-4">
                 @foreach ($services as $service)
                     @php
                         $image = \App\Support\PublicSite\Format::publicServiceImageUrl($service['id'], $service['imageUrl']);
