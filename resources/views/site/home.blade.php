@@ -13,7 +13,7 @@
             <img src="{{ $hero }}" alt="{{ __('site.home.heroImageAlt') }}"
                  width="1600" height="900"
                  loading="eager" fetchpriority="high" decoding="async"
-                 class="absolute inset-0 -z-10 h-full w-full object-cover"
+                 class="absolute inset-0 -z-10 h-full w-full object-cover object-right sm:object-center"
                  data-fallback="placeholder">
         @endif
         {{-- Two scrims. The vertical one only shades the very top and bottom
