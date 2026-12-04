@@ -221,7 +221,7 @@
                         <tr>
                             <td class="px-3 py-2 text-xs font-medium text-slate-500">{{ __('clinical.rx') }}</td>
                             <td class="px-3 py-2">
-                                <div class="flex flex-col sm:flex-row gap-2 sm:items-baseline">
+                                <div class="flex flex-row gap-2 items-baseline">
                                     <div class="flex flex-col gap-1">
                                         <label class="label block text-xs" for="leftEye-sphere">{{ __('clinical.sphere') }}</label>
                                         <input class="input-field" id="leftEye-sphere" name="leftEyeSphere" type="text" maxlength="16"
@@ -255,7 +255,7 @@
                                 </div>
                             </td>
                             <td class="px-3 py-2">
-                                <div class="flex flex-col sm:flex-row gap-2 sm:items-baseline">
+                                <div class="flex flex-row gap-2 items-baseline">
                                     <div class="flex flex-col gap-1">
                                         <label class="label block text-xs" for="rightEye-sphere">{{ __('clinical.sphere') }}</label>
                                         <input class="input-field" id="rightEye-sphere" name="rightEyeSphere" type="text" maxlength="16"
