@@ -32,6 +32,12 @@ Thumbs.db
 .vercel
 .env*
 
-# Local tooling / junk
+# Sensitive local data / junk (kept on disk, never deployed)
+/patients/
+/patients list 20000.txt
+/import_patients.php
+/1st 20 service providers/
+/.opencode/
+/docs/*.pdf
+/public/*.pdf
 nohup.out
-.opencode/node_modules/
