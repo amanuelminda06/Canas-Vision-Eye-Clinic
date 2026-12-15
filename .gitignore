@@ -31,3 +31,7 @@ Thumbs.db
 /backups
 .vercel
 .env*
+
+# Local tooling / junk
+nohup.out
+.opencode/node_modules/
