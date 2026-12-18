@@ -9,6 +9,7 @@ use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use PhpOffice\PhpSpreadsheet\IOFactory;
+use PhpOffice\PhpSpreadsheet\Shared\Date;
 
 class PatientsImport
 {
@@ -16,27 +17,70 @@ class PatientsImport
     {
     }
 
-    /** Imports every sheet. Returns [sheet name => patients imported]. */
     public function run(string $path): array
     {
+        @ini_set('memory_limit', '1024M');
+        @set_time_limit(0);
+
         $authorId = $this->authorId ?: User::query()->orderBy('created_at')->value('id');
         if (! $authorId) {
             throw new \RuntimeException('No user found to record as author.');
         }
 
-        $spreadsheet = IOFactory::load($path);
+        $reader = IOFactory::createReaderForFile($path);
+        $reader->setReadDataOnly(true);
+        $names = $reader->listWorksheetNames($path);
+
+        $all = [];
+        foreach ($names as $name) {
+            $all[$name] = $this->readSheetRows($reader, $path, $name);
+        }
+
         $summary = [];
 
         // One transaction: if anything fails, nothing is saved.
-        DB::transaction(function () use ($spreadsheet, $authorId, &$summary) {
-            foreach ($spreadsheet->getWorksheetIterator() as $sheet) {
-                $lastRow = max($sheet->getHighestDataRow(), 1);
-                $rows = $sheet->rangeToArray('A1:G' . $lastRow, null, true, true, false);
-                $summary[$sheet->getTitle()] = $this->importSheet($rows, $sheet->getTitle(), $authorId);
+        DB::transaction(function () use ($all, $authorId, &$summary) {
+            foreach ($all as $name => $rows) {
+                $summary[$name] = $this->importSheet($rows, $name, $authorId);
             }
         });
 
         return $summary;
+    }
+
+    /** Reads columns A:G of one sheet, 500 rows at a time, to keep memory low. */
+    private function readSheetRows($reader, string $path, string $sheetName): array
+    {
+        $chunk = 500;
+        $rows = [];
+        $filter = new ChunkReadFilter();
+        $reader->setReadFilter($filter);
+        $reader->setLoadSheetsOnly([$sheetName]);
+
+        for ($start = 1; $start <= 20000; $start += $chunk) {
+            $filter->setRows($start, $chunk);
+            $spreadsheet = $reader->load($path);
+            $sheet = $spreadsheet->getSheetByName($sheetName) ?? $spreadsheet->getActiveSheet();
+            $part = $sheet->rangeToArray('A' . $start . ':G' . ($start + $chunk - 1), null, true, false, false);
+            $spreadsheet->disconnectWorksheets();
+            unset($spreadsheet, $sheet);
+
+            $hasData = false;
+            foreach ($part as $r) {
+                foreach ($r as $cell) {
+                    if ($cell !== null && trim((string) $cell) !== '') {
+                        $hasData = true;
+                        break 2;
+                    }
+                }
+            }
+            if (! $hasData) {
+                break;
+            }
+            array_push($rows, ...$part);
+        }
+
+        return $rows;
     }
 
     private function importSheet(array $rows, string $sheetName, string $authorId): int
@@ -46,7 +90,10 @@ class PatientsImport
         $date = null;
 
         foreach ($rows as $row) {
-            $a = trim((string) ($row[0] ?? ''));   // date (only on first patient of the day)
+            $aRaw = $row[0] ?? null;               // date (only on first patient of the day)
+            $a = (is_numeric($aRaw) && $aRaw > 20000)
+                ? Date::excelToDateTimeObject((float) $aRaw)->format('n/j/Y')
+                : trim((string) $aRaw);
             $b = trim((string) ($row[1] ?? ''));   // day sequence, then old number on next row
             $name = trim((string) ($row[2] ?? ''));
             $g = (string) ($row[6] ?? '');          // clinical text
