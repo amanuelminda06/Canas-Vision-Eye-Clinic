@@ -110,6 +110,12 @@ class Patient extends Model
         return $this->hasMany(ClinicalVisit::class, 'patient_id');
     }
 
+    /** Printed prescription forms saved to this patient's record. */
+    public function prescriptionForms(): HasMany
+    {
+        return $this->hasMany(PrescriptionForm::class, 'patient_id')->orderByDesc('created_at');
+    }
+
     /** The guardian this patient is linked to (their parent / guardian). */
     public function guardian(): BelongsTo
     {

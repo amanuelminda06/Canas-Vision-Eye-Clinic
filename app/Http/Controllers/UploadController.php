@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Models\Patient;
+use App\Models\Staff;
 use App\Support\Audit;
+use App\Support\DoctorSignature;
+use App\Support\Roles;
 use App\Support\Settings;
 use App\Support\Storage;
 use Illuminate\Http\Request;
@@ -75,6 +78,49 @@ class UploadController extends Controller
         return response($data, 200, [
             'Content-Type' => Storage::detectMime($data),
             'Cache-Control' => 'private, max-age=300',
+            'Content-Length' => (string) strlen($data),
+        ]);
+    }
+
+    /**
+     * A doctor's signature image: private, and only for the owner, a doctor,
+     * or the staff member whose signature it is.
+     */
+    public function staffSignature(Request $request, string $key): Response
+    {
+        if (! str_starts_with($key, DoctorSignature::KEY_PREFIX)) {
+            abort(404);
+        }
+
+        $staff = Staff::query()
+            ->where('signature_url', DoctorSignature::urlForKey($key))
+            ->first();
+
+        if ($staff === null) {
+            abort(404);
+        }
+
+        $actor = $request->user();
+        $allowed = $actor !== null
+            && ($actor->role === Roles::OWNER
+                || $actor->isDoctor()
+                || ($actor->staff_id !== null && (string) $actor->staff_id === (string) $staff->id));
+
+        abort_unless($allowed, 403);
+
+        try {
+            $data = Storage::get($key);
+        } catch (\InvalidArgumentException) {
+            abort(404);
+        }
+
+        if ($data === null) {
+            abort(404);
+        }
+
+        return response($data, 200, [
+            'Content-Type' => Storage::detectMime($data),
+            'Cache-Control' => 'private, no-store',
             'Content-Length' => (string) strlen($data),
         ]);
     }

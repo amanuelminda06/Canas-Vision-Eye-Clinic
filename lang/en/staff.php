@@ -23,4 +23,11 @@ return [
     'deactivateConfirm' => 'Deactivate this staff member? They will not appear in staff lists.',
     'deactivate' => 'Deactivate',
     'reactivate' => 'Reactivate',
+    'registration' => 'Registration number',
+    'signature' => 'Signature',
+    'signatureHint' => 'PNG or JPEG, up to 1 MB. It appears automatically on the forms you prescribe.',
+    'signatureNone' => 'No signature uploaded yet.',
+    'signatureReplace' => 'Replace signature',
+    'signatureUpload' => 'Upload signature',
+    'signatureView' => 'View signature',
 ];

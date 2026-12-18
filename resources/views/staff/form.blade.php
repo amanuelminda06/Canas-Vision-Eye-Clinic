@@ -5,6 +5,11 @@
 @php
     $old = fn (string $key, $default = '') => old($key, $default);
     $tv = fn (?string $key) => $key === null ? null : field_error($key);
+    $actor = auth()->user();
+    $ownRecord = $staff !== null
+        && $actor?->staff_id !== null
+        && (string) $actor->staff_id === (string) $staff->id;
+    $canManageSignature = $staff !== null && ($actor?->role === \App\Support\Roles::OWNER || $ownRecord);
 @endphp
 
 @section('content')
@@ -47,6 +52,11 @@
                     <input class="input-field" id="phone" name="phone" maxlength="32" value="{{ $old('phone', $staff->phone ?? '') }}" placeholder="09… or +251…">
                     @error('phone')<p class="text-xs text-red-600">{{ $tv($message) }}</p>@enderror
                 </div>
+                <div>
+                    <label class="label" for="registration">{{ __('staff.registration') }}</label>
+                    <input class="input-field" id="registration" name="registration" maxlength="64" value="{{ $old('registration', $staff->registration ?? '') }}">
+                    @error('registration')<p class="text-xs text-red-600">{{ $tv($message) }}</p>@enderror
+                </div>
             </div>
 
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -72,10 +82,35 @@
                 @error('photo')<p class="text-xs text-red-600">{{ $tv($message) }}</p>@enderror
             </div>
 
+            {{-- Signature for staff (used automatically on prescription forms). --}}
+            @if ($staff !== null)
+                <div class="space-y-2 rounded-xl border border-slate-200 p-3">
+                    <p class="text-sm font-medium text-slate-800">{{ __('staff.signature') }}</p>
+                    @if ($staff->signature_url)
+                        <div class="flex items-center gap-3">
+                            <img src="{{ $staff->signature_url }}" alt="{{ __('staff.signature') }}" class="h-16 rounded border border-slate-200 bg-white object-contain px-2">
+                            <a href="{{ $staff->signature_url }}" target="_blank" rel="noopener" class="text-xs font-medium text-brand-700 hover:underline">{{ __('staff.signatureView') }}</a>
+                        </div>
+                    @else
+                        <p class="text-xs text-slate-500">{{ __('staff.signatureNone') }}</p>
+                    @endif
+
+                    @if ($canManageSignature)
+                        <div>
+                            <label class="label" for="signature">{{ $staff->signature_url ? __('staff.signatureReplace') : __('staff.signatureUpload') }}</label>
+                            <input class="input-field" id="signature" name="signature" type="file" accept="image/png,image/jpeg">
+                            <p class="mt-1 text-xs text-slate-500">{{ __('staff.signatureHint') }}</p>
+                            @error('signature')<p class="text-xs text-red-600">{{ $tv($message) }}</p>@enderror
+                        </div>
+                    @endif
+                </div>
+            @endif
+
             <div class="flex items-center gap-2">
                 <button type="submit" class="btn-primary">{{ __('common.save') }}</button>
                 <a href="{{ route('staff.index') }}" class="btn-secondary">{{ __('common.cancel') }}</a>
             </div>
         </form>
+
     </div>
 @endsection

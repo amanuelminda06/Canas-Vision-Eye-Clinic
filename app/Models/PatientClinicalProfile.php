@@ -24,9 +24,21 @@ class PatientClinicalProfile extends Model
         'patient_id',
         'medical_history',
         'allergies',
+        'hpn_yes',
+        'hpn_details',
+        'dm_yes',
+        'dm_details',
         'created_by',
         'updated_by',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'hpn_yes' => 'boolean',
+            'dm_yes' => 'boolean',
+        ];
+    }
 
     public function patient(): BelongsTo
     {

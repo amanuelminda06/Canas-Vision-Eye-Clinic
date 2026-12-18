@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Models\Patient;
+use App\Models\PrescriptionForm;
 use App\Models\Tag;
 use App\Support\Appointments\ApptQueries;
 use App\Support\Audit;
@@ -226,6 +227,22 @@ class PatientController extends Controller
 
         $payload = PatientTabs::load($tab, $patient->id);
 
+        // Saved forms are bucketed under the visit date they were prescribed
+        // for. They are clinical records: only OWNER and doctors load them;
+        // RECEPTION gets the allergy banner and no form data at all. Ocular
+        // motility stays on the clinical visit page and is never printed.
+        $savedForms = collect();
+        if ($canAccessClinical) {
+            $savedForms = PrescriptionForm::with('visit')
+                ->where('patient_id', $patient->id)
+                ->where('form_type', '!=', PrescriptionForm::TYPE_OCULAR_MOTILITY)
+                ->orderByDesc('created_at')
+                ->get()
+                ->groupBy(fn (PrescriptionForm $form): string => $form->visit?->visit_date?->format('Y-m-d')
+                    ?? $form->created_at?->format('Y-m-d')
+                    ?? '—');
+        }
+
         $sickRows = $sickLeaveEnabled
             ? SickLeaveQueries::listForPatient($patient->id)
             : collect();
@@ -249,6 +266,7 @@ class PatientController extends Controller
             'sickLeaveEnabled' => $sickLeaveEnabled,
             'allergyBanner' => $allergyBanner,
             'canAccessClinical' => $canAccessClinical,
+            'savedForms' => $savedForms,
         ]);
     }
 

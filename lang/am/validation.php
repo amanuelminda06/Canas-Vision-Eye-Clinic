@@ -60,4 +60,11 @@ return [
     'guardianSelf' => 'ታካሚ ራሱን እንደአሳዳጊ መምረጥ አይችልም።',
     'guardianCycle' => 'ይህ አሳዳጊ አገናኝ ወደዚያው ታካሚ አስቀድሞ ተገናኝተሃል።',
     'afterToday' => 'ቀኑ ከዛሬ በኋላ መሆን አይችልም',
+    'invalidAmount' => 'አሁን የተቀበለውን መጠን ያስገቡ፤ ከመስመር ድምሩ መብለጥ የለበትም።',
+    'itemCodeTaken' => 'ይህ የእቃ መለያ አስቀድሞ ጥቅም ላይ ውሏል።',
+    'insufficientStock' => 'ለዚህ እቃ ያለው የእቃ ቤት መጠን በቂ አይደለም።',
+    'inventoryUnavailable' => 'ይህ እቃ ተበላሽቷል ወይም ጊዜው አልፏል እና ሊሸጥ አይችልም።',
+    'inventoryMissing' => 'ይህ የ IMS እቃ ከአሁን በኋላ የለም።',
+    'signatureInvalidType' => 'ፊርማው PNG ወይም JPEG ምስል መሆን አለበት',
+    'signatureTooLarge' => 'ፊርማው 1 MB ወይም ከዚያ በታች መሆን አለበት',
 ];

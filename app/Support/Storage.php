@@ -82,6 +82,12 @@ final class Storage
         StoredFile::where('key', self::safeKey($key))->delete();
     }
 
+    /** True when a stored file exists under the given key. */
+    public static function exists(string $key): bool
+    {
+        return StoredFile::where('key', self::safeKey($key))->exists();
+    }
+
     /** MIME sniffing from magic bytes, matching legacy detectMime. */
     public static function detectMime(string $data): string
     {

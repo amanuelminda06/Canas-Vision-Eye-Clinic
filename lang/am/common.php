@@ -3,6 +3,7 @@
 // Generated from messages/am.json — do not edit by hand; edit the JSON and re-run scripts/convert-messages.php
 
 return [
+    'label' => 'መለያ',
     'save' => 'አስቀምጥ',
     'saving' => 'በመохранት ላይ…',
     'cancel' => 'ሰርዝ',

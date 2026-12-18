@@ -23,4 +23,11 @@ return [
     'deactivateConfirm' => 'ይህን አሳዳጊ አቦር? በአሳዳጊ ዝርዝር ላይ አይታይም።',
     'deactivate' => 'አቦር',
     'reactivate' => 'አንቂ አድርግ',
+    'registration' => 'የምዝገባ ቁጥር',
+    'signature' => 'ፊርማ',
+    'signatureHint' => 'PNG ወይም JPEG፣ እስከ 1 MB። በሚመዘግቡት ቅጾች ላይ በራስ-ሰር ይታያል።',
+    'signatureNone' => 'እስካሁን ፊርማ አልተጫነም።',
+    'signatureReplace' => 'ፊርማ ቀይር',
+    'signatureUpload' => 'ፊርማ ጫን',
+    'signatureView' => 'ፊርማ ተመልከት',
 ];

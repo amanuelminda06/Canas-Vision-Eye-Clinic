@@ -29,6 +29,14 @@
 
     $currentTags = $patient->tags->pluck('name')->all();
     $today = PatientValidation::todayIso();
+    $clinicToday = ClinicTime::clinicDateKey(ClinicTime::nowUtc(), $timezone);
+    $formDayPassed = static function (?string $date, mixed $createdAt) use ($clinicToday, $timezone): bool {
+        if (is_string($date) && $date !== '' && $date < $clinicToday) {
+            return true;
+        }
+
+        return $createdAt !== null && ClinicTime::clinicDateKey($createdAt, $timezone) < $clinicToday;
+    };
     $sickEditId = $editing?->id;
 @endphp
 
@@ -199,6 +207,54 @@
             </div>
 
             <div class="space-y-5">
+                {{-- Saved forms are clinical records. OWNER and doctors may
+                     view/print them; only the prescriber doctor sees Edit.
+                     RECEPTION never receives this section. --}}
+                @if ($canAccessClinical)
+                    <div class="card space-y-3 p-4">
+                        <h2 class="text-sm font-semibold text-slate-800">{{ __('prescription.printableForms') }}</h2>
+                        @if ($savedForms->isEmpty())
+                            <p class="text-xs text-slate-500">{{ __('prescription.noForms') }}</p>
+                        @else
+                            <div class="space-y-4">
+                                @foreach ($savedForms as $visitDate => $forms)
+                                    <div>
+                                        <p class="text-xs font-semibold uppercase tracking-wide text-slate-400">
+                                            {{ __('clinical.visitDate') }}:
+                                            {{ $visitDate === '—' ? '—' : ClinicTime::formatInTz($visitDate, $timezone, ['dateStyle' => 'medium']) }}
+                                        </p>
+                                        <ul class="mt-1 space-y-2 text-sm">
+                                            @foreach ($forms as $form)
+                                                <li class="flex flex-wrap items-center gap-2">
+                                                    <span class="text-slate-600">
+                                                        {{ match ($form->form_type) {
+                                                            'eye_prescription_card' => __('prescription.eyeCard'),
+                                                            'sick_leave' => __('prescription.sickLeave'),
+                                                            default => __('prescription.paper'),
+                                                        } }}
+                                                    </span>
+                                                    @if ($form->prescriber_name)
+                                                        <span class="text-xs text-slate-400">{{ $form->prescriber_name }}</span>
+                                                    @endif
+                                                    <a href="{{ route('prescriptions.show', ['patient' => $patient->id, 'prescription' => $form->id]) }}"
+                                                       target="_blank" rel="noopener" class="ml-auto text-xs font-medium text-brand-700 hover:underline">{{ __('prescription.view') }}</a>
+                                                    <a href="{{ route('prescriptions.show', ['patient' => $patient->id, 'prescription' => $form->id]) }}?print=1"
+                                                       target="_blank" rel="noopener" class="text-xs font-medium text-brand-700 hover:underline">{{ __('common.print') }}</a>
+                                                    @php $savedFormLocked = $formDayPassed($form->visit?->visit_date?->format('Y-m-d'), $form->created_at); @endphp
+                                                    @if (! $savedFormLocked && auth()->user()?->isDoctor() && (string) $form->prescriber_user_id === (string) auth()->id())
+                                                        <a href="{{ route('prescriptions.edit', ['patient' => $patient->id, 'prescription' => $form->id]) }}"
+                                                           class="text-xs font-medium text-slate-600 hover:underline">{{ __('common.edit') }}</a>
+                                                    @endif
+                                                </li>
+                                            @endforeach
+                                        </ul>
+                                    </div>
+                                @endforeach
+                            </div>
+                        @endif
+                    </div>
+                @endif
+
                 {{-- Tags editor --}}
                 <form method="POST" action="{{ route('patients.tags', $patient->id) }}" class="card space-y-3 p-4">
                     @csrf

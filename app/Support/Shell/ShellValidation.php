@@ -19,11 +19,19 @@ final class ShellValidation
 {
     public const MAX_PHOTO_BYTES = 1024 * 1024;
 
+    public const MAX_SIGNATURE_BYTES = 1024 * 1024;
+
     /** @var array<string, string> */
     public const PHOTO_EXTENSIONS = [
         'image/png' => 'png',
         'image/jpeg' => 'jpg',
         'image/webp' => 'webp',
+    ];
+
+    /** @var array<string, string> */
+    public const SIGNATURE_EXTENSIONS = [
+        'image/png' => 'png',
+        'image/jpeg' => 'jpg',
     ];
 
     /**
@@ -125,9 +133,10 @@ final class ShellValidation
      *
      * @param  array<string, mixed>  $values
      * @param  array{mimeType: string, size: int}|null  $photo
+     * @param  array{mimeType: string, size: int}|null  $signature
      * @return array{values: array<string, mixed>|null, fields: array<string, string>}
      */
-    public static function staffForm(array $values, ?array $photo = null): array
+    public static function staffForm(array $values, ?array $photo = null, ?array $signature = null): array
     {
         $fields = [];
 
@@ -150,6 +159,11 @@ final class ShellValidation
             $fields['specialty'] = 'tooLong';
         }
 
+        $registration = trim(self::str($values['registration'] ?? ''));
+        if (mb_strlen($registration) > 64) {
+            $fields['registration'] = 'tooLong';
+        }
+
         $phoneRaw = trim(self::str($values['phone'] ?? ''));
         $phone = null;
         if ($phoneRaw !== '') {
@@ -167,6 +181,14 @@ final class ShellValidation
             }
         }
 
+        if ($signature !== null) {
+            if (! array_key_exists($signature['mimeType'], self::SIGNATURE_EXTENSIONS)) {
+                $fields['signature'] = 'signatureInvalidType';
+            } elseif ($signature['size'] > self::MAX_SIGNATURE_BYTES) {
+                $fields['signature'] = 'signatureTooLarge';
+            }
+        }
+
         if ($fields !== []) {
             return ['values' => null, 'fields' => $fields];
         }
@@ -177,6 +199,7 @@ final class ShellValidation
                 'jobTitle' => $jobTitle,
                 'isDoctor' => self::checkbox($values['isDoctor'] ?? false),
                 'specialty' => $specialty === '' ? null : $specialty,
+                'registration' => $registration === '' ? null : $registration,
                 'phone' => $phone,
                 'showOnWebsite' => self::checkbox($values['showOnWebsite'] ?? false),
                 'active' => (string) ($values['active'] ?? 'true') !== 'false',
@@ -193,6 +216,16 @@ final class ShellValidation
         }
 
         return self::PHOTO_EXTENSIONS[$mimeType] ?? null;
+    }
+
+    /** The signature extension (PNG/JPG only) for a MIME type. */
+    public static function signatureExtension(?string $mimeType): ?string
+    {
+        if ($mimeType === null) {
+            return null;
+        }
+
+        return self::SIGNATURE_EXTENSIONS[$mimeType] ?? null;
     }
 
     /**

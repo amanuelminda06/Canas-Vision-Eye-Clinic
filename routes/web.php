@@ -25,6 +25,7 @@ use App\Http\Controllers\PatientController;
 use App\Http\Controllers\PatientExportController;
 use App\Http\Controllers\PatientImportController;
 use App\Http\Controllers\PatientSickLeaveController;
+use App\Http\Controllers\PrescriptionFormController;
 use App\Http\Controllers\PublicSiteController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\RequestController;
@@ -97,6 +98,16 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
     // below, which stay behind OWNER+RECEPTION.
     Route::get('/staff-photos/{key}', [UploadController::class, 'staffPhoto'])
         ->where('key', '[A-Za-z0-9][A-Za-z0-9._-]*')->name('staff.photo');
+    Route::get('/staff-signatures/{key}', [UploadController::class, 'staffSignature'])
+        ->where('key', '[A-Za-z0-9][A-Za-z0-9._-]*')->name('staff.signature');
+
+    // Staff record (HR). The new form is OWNER-only; the edit form is
+    // reachable by the OWNER (any staff record) or by the staff member for
+    // their own record. StaffController enforces it. `new` is registered
+    // before `{id}` so the static route wins.
+    Route::get('/staff/new', [StaffController::class, 'create'])->name('staff.create');
+    Route::get('/staff/{id}', [StaffController::class, 'edit'])->name('staff.edit');
+    Route::post('/staff/{id}', [StaffController::class, 'update'])->name('staff.update');
 });
 
 /*
@@ -158,6 +169,20 @@ Route::middleware(['auth', 'password.changed', 'clinical'])->group(function () {
     Route::post('/patients/{id}/clinical/profile', [ClinicalRecordController::class, 'saveProfile'])->name('clinical.profile.save');
     Route::post('/patients/{id}/clinical/visits', [ClinicalRecordController::class, 'storeVisit'])->name('clinical.visits.store');
     Route::post('/patients/{id}/clinical/visits/{visitId}', [ClinicalRecordController::class, 'updateVisit'])->name('clinical.visits.update');
+
+    // Printable / screen-only patient forms (doctor creates; OWNER and doctors view).
+    Route::get('/patients/{patient}/forms/{form}', [PrescriptionFormController::class, 'create'])
+        ->where('form', '[a-z_]+')->name('prescriptions.create');
+    Route::post('/patients/{patient}/forms/{form}', [PrescriptionFormController::class, 'store'])
+        ->where('form', '[a-z_]+')->name('prescriptions.store');
+    Route::get('/patients/{patient}/prescriptions/{prescription}/edit', [PrescriptionFormController::class, 'edit'])->name('prescriptions.edit');
+    Route::post('/patients/{patient}/prescriptions/{prescription}', [PrescriptionFormController::class, 'update'])->name('prescriptions.update');
+});
+
+// Saved forms are viewable by the OWNER and doctors; the controller enforces
+// this explicitly (the clinical middleware also allows OWNER + doctor).
+Route::middleware(['auth', 'password.changed'])->group(function () {
+    Route::get('/patients/{patient}/prescriptions/{prescription}', [PrescriptionFormController::class, 'show'])->name('prescriptions.show');
 });
 
 /*
@@ -302,10 +327,7 @@ Route::middleware(['auth', 'password.changed', 'role:OWNER'])->group(function ()
     Route::post('/users/{id}/set-password', [UserController::class, 'setPassword'])->name('users.set-password');
 
     Route::get('/staff', [StaffController::class, 'index'])->name('staff.index');
-    Route::get('/staff/new', [StaffController::class, 'create'])->name('staff.create');
     Route::post('/staff', [StaffController::class, 'store'])->name('staff.store');
-    Route::get('/staff/{id}', [StaffController::class, 'edit'])->name('staff.edit');
-    Route::post('/staff/{id}', [StaffController::class, 'update'])->name('staff.update');
     Route::post('/staff/{id}/status', [StaffController::class, 'setStatus'])->name('staff.status');
 
     Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index');

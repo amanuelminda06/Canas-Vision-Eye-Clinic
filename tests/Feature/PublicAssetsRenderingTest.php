@@ -109,7 +109,7 @@ class PublicAssetsRenderingTest extends TestCase
         $this->assertStringContainsString('output=embed', $html);
 
         // The fallback: a visible address and a Google Maps link.
-        $this->assertStringContainsString('maps.app.goo.gl', $html);
+        $this->assertStringContainsString('google.com/maps/search', $html);
     }
 
     public function test_the_footer_carries_the_same_map(): void
@@ -132,7 +132,7 @@ class PublicAssetsRenderingTest extends TestCase
         $html = (string) $this->get('/contact')->getContent();
 
         $this->assertStringNotContainsString('google.com/maps?q=', $html);
-        $this->assertStringContainsString('maps.app.goo.gl', $html);
+        $this->assertStringContainsString('google.com/maps/search', $html);
     }
 
     public function test_the_doctor_photo_falls_back_to_the_initials(): void

@@ -109,8 +109,8 @@ class LangParityTest extends TestCase
         sort($enKeys);
         sort($amKeys);
         $this->assertSame($enKeys, $amKeys);
-        $this->assertCount(1407, $en);
-        $this->assertCount(1407, $am);
+        $this->assertCount(1638, $en);
+        $this->assertCount(1638, $am);
     }
 
     public function test_every_leaf_is_a_non_empty_string_in_both_locales(): void
@@ -137,7 +137,7 @@ class LangParityTest extends TestCase
         sort($phpNamespaces);
 
         $this->assertSame($jsonNamespaces, $phpNamespaces);
-        $this->assertCount(28, $phpNamespaces);
+        $this->assertCount(29, $phpNamespaces);
     }
 
     public function test_placeholders_use_legacy_curly_brace_style(): void

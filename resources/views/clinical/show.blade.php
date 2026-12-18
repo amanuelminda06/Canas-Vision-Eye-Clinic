@@ -5,6 +5,7 @@
 @php
     use App\Support\ClinicTime;
     use App\Support\Clinical\VisitEditPolicy;
+    use App\Models\PrescriptionForm;
 
     $sexLabel = match ($patient->sex) {
         'MALE' => __('patients.sexMale'),
@@ -14,51 +15,64 @@
     };
 
     $visitDateValue = old('visitDate', $editing?->visit_date?->format('Y-m-d') ?? $today);
+    $isDoctor = auth()->user()?->isDoctor() ?? false;
 
-    $v = $editing;
-
-    $left = [
-        'acuity'   => old('leftEyeVisualAcuity',   $v?->left_eye_visual_acuity   ?? ''),
-        'iop'      => old('leftEyeIntraocularPressure', $v?->left_eye_intraocular_pressure ?? ''),
-        'sphere'   => old('leftEyeSphere',   $v?->left_eye_sphere   ?? ''),
-        'cylinder' => old('leftEyeCylinder', $v?->left_eye_cylinder ?? ''),
-        'axis'     => old('leftEyeAxis',     $v?->left_eye_axis     ?? ''),
-        'findings' => old('leftEyeFindings', $v?->left_eye_findings ?? ''),
-        'drugs'    => old('leftEyeDrugs',    $v?->left_eye_drugs    ?? ''),
-    ];
-
-    $right = [
-        'acuity'   => old('rightEyeVisualAcuity',   $v?->right_eye_visual_acuity   ?? ''),
-        'iop'      => old('rightEyeIntraocularPressure', $v?->right_eye_intraocular_pressure ?? ''),
-        'sphere'   => old('rightEyeSphere',   $v?->right_eye_sphere   ?? ''),
-        'cylinder' => old('rightEyeCylinder', $v?->right_eye_cylinder ?? ''),
-        'axis'     => old('rightEyeAxis',     $v?->right_eye_axis     ?? ''),
-        'findings' => old('rightEyeFindings', $v?->right_eye_findings ?? ''),
-        'drugs'    => old('rightEyeDrugs',    $v?->right_eye_drugs    ?? ''),
-    ];
-
-    $rxText = function (?string $sphere, ?string $cylinder, ?string $axis): ?string {
-        $parts = array_filter([$sphere, $cylinder], fn ($v) => $v !== null && $v !== '');
-        $text = implode('/', $parts);
-        if ($axis !== null && $axis !== '') {
-            $text .= '@'.$axis;
+    $clinicDayPassed = static function (?string $date, mixed $createdAt) use ($today, $timezone): bool {
+        if (is_string($date) && $date !== '' && $date < $today) {
+            return true;
         }
 
-        return $text !== '' ? $text : null;
+        return $createdAt !== null && ClinicTime::clinicDateKey($createdAt, $timezone) < $today;
     };
+    $topFormsLocked = $editing
+        ? $clinicDayPassed($editing->visit_date?->format('Y-m-d'), $editing->created_at)
+        : $clinicDayPassed(is_string($visitDateValue) ? $visitDateValue : null, null);
 
-    $eyeRows = function ($visit) use ($rxText): array {
+    $hpnValue = old('hpnYes', $profile?->hpn_yes === true ? 'yes' : ($profile?->hpn_yes === false ? 'no' : ''));
+    $dmValue = old('dmYes', $profile?->dm_yes === true ? 'yes' : ($profile?->dm_yes === false ? 'no' : ''));
+
+    // The form buttons are plain GET links: clicking one opens a blank
+    // form and writes nothing. Only that form's own Save button persists it.
+    $formTypes = [
+        PrescriptionForm::TYPE_PRESCRIPTION_PAPER => __('prescription.paper'),
+        PrescriptionForm::TYPE_EYE_PRESCRIPTION_CARD => __('prescription.eyeCard'),
+        PrescriptionForm::TYPE_SICK_LEAVE => __('prescription.sickLeave'),
+        PrescriptionForm::TYPE_OCULAR_MOTILITY => __('prescription.ocularMotility'),
+    ];
+
+    $extFields = [
+        ['extLids', 'ext_lids'],
+        ['extConjunctiva', 'ext_conjunctiva'],
+        ['extCornea', 'ext_cornea'],
+        ['extAc', 'ext_ac'],
+        ['extPupil', 'ext_pupil'],
+        ['extLens', 'ext_lens'],
+    ];
+
+    // Older visits (and the Excel importer) still use the per-eye columns.
+    // Keep them visible so the port does not hide historical notes.
+    $legacyEyeRows = static function ($visit): array {
+        $rx = static function (?string $sphere, ?string $cylinder, ?string $axis): ?string {
+            $parts = array_filter([$sphere, $cylinder], static fn ($v): bool => $v !== null && $v !== '');
+            $text = implode('/', $parts);
+            if ($axis !== null && $axis !== '') {
+                $text .= '@'.$axis;
+            }
+
+            return $text !== '' ? $text : null;
+        };
+
         return [
-            ['label' => __('clinical.visualAcuity'), 'kind' => 'single',
+            ['label' => __('clinical.visualAcuity'),
              'left' => $visit->left_eye_visual_acuity, 'right' => $visit->right_eye_visual_acuity],
-            ['label' => __('clinical.intraocularPressure'), 'kind' => 'single',
+            ['label' => __('clinical.intraocularPressure'),
              'left' => $visit->left_eye_intraocular_pressure, 'right' => $visit->right_eye_intraocular_pressure],
-            ['label' => __('clinical.rx'), 'kind' => 'rx',
-             'left' => $rxText($visit->left_eye_sphere, $visit->left_eye_cylinder, $visit->left_eye_axis),
-             'right' => $rxText($visit->right_eye_sphere, $visit->right_eye_cylinder, $visit->right_eye_axis)],
-            ['label' => __('clinical.findings'), 'kind' => 'single',
+            ['label' => __('clinical.rx'),
+             'left' => $rx($visit->left_eye_sphere, $visit->left_eye_cylinder, $visit->left_eye_axis),
+             'right' => $rx($visit->right_eye_sphere, $visit->right_eye_cylinder, $visit->right_eye_axis)],
+            ['label' => __('clinical.findings'),
              'left' => $visit->left_eye_findings, 'right' => $visit->right_eye_findings],
-            ['label' => __('clinical.rxDrugs'), 'kind' => 'single',
+            ['label' => __('clinical.rxDrugs'),
              'left' => $visit->left_eye_drugs, 'right' => $visit->right_eye_drugs],
         ];
     };
@@ -83,37 +97,73 @@
 
         @include('clinical.partials.allergy-banner', ['allergies' => $profile?->allergies])
 
-        {{-- Medical history + allergies --}}
+        {{-- Medical history + allergies + Hx HPN/DM (profile) --}}
         <form method="POST" action="{{ route('clinical.profile.save', $patient->id) }}" class="card space-y-4 p-5">
             @csrf
             <div>
                 <h2 class="text-sm font-semibold text-slate-800">{{ __('clinical.historyTitle') }}</h2>
                 <p class="mt-1 text-xs text-slate-500">{{ __('clinical.historyHint') }}</p>
             </div>
-
             <div>
                 <label class="label" for="clinical-history">{{ __('clinical.medicalHistory') }}</label>
-                <textarea class="input-field min-h-24" id="clinical-history" name="medicalHistory" rows="5" maxlength="5000"
-                          @if ($errors->has('medicalHistory')) aria-invalid="true" @endif>{{ old('medicalHistory', $profile?->medical_history ?? '') }}</textarea>
+                <textarea class="input-field min-h-24" id="clinical-history" name="medicalHistory" rows="5" maxlength="5000">{{ old('medicalHistory', $profile?->medical_history ?? '') }}</textarea>
                 @error('medicalHistory')
                     <p role="alert" class="mt-1 text-xs font-medium text-red-600">{{ field_error($message) }}</p>
                 @enderror
             </div>
-
             <div>
                 <label class="label" for="clinical-allergies">{{ __('clinical.allergies') }}</label>
-                <textarea class="input-field min-h-16" id="clinical-allergies" name="allergies" rows="3" maxlength="2000"
-                          @if ($errors->has('allergies')) aria-invalid="true" @endif>{{ old('allergies', $profile?->allergies ?? '') }}</textarea>
+                <textarea class="input-field min-h-16" id="clinical-allergies" name="allergies" rows="3" maxlength="2000">{{ old('allergies', $profile?->allergies ?? '') }}</textarea>
                 <p class="mt-1 text-xs text-slate-500">{{ __('clinical.allergiesHint') }}</p>
                 @error('allergies')
                     <p role="alert" class="mt-1 text-xs font-medium text-red-600">{{ field_error($message) }}</p>
                 @enderror
             </div>
 
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <fieldset class="rounded-xl border border-slate-200 p-3">
+                    <legend class="px-1 text-sm font-medium text-slate-800">{{ __('clinical.hpn') }}</legend>
+                    <div class="flex items-center gap-4 text-sm">
+                        <label class="flex items-center gap-2">
+                            <input type="radio" name="hpnYes" value="yes" @checked($hpnValue === 'yes')> {{ __('common.yes') }}
+                        </label>
+                        <label class="flex items-center gap-2">
+                            <input type="radio" name="hpnYes" value="no" @checked($hpnValue === 'no')> {{ __('common.no') }}
+                        </label>
+                    </div>
+                    <div id="clinical-hpn-details-wrap" class="@if ($hpnValue !== 'yes') hidden @endif">
+                        <label class="label mt-3" for="clinical-hpn-details">{{ __('clinical.detailsIfYes') }}</label>
+                        <textarea class="input-field min-h-12" id="clinical-hpn-details" name="hpnDetails" rows="2" maxlength="2000">{{ old('hpnDetails', $profile?->hpn_details ?? '') }}</textarea>
+                        @error('hpnDetails')
+                            <p role="alert" class="mt-1 text-xs font-medium text-red-600">{{ field_error($message) }}</p>
+                        @enderror
+                    </div>
+                </fieldset>
+
+                <fieldset class="rounded-xl border border-slate-200 p-3">
+                    <legend class="px-1 text-sm font-medium text-slate-800">{{ __('clinical.dm') }}</legend>
+                    <div class="flex items-center gap-4 text-sm">
+                        <label class="flex items-center gap-2">
+                            <input type="radio" name="dmYes" value="yes" @checked($dmValue === 'yes')> {{ __('common.yes') }}
+                        </label>
+                        <label class="flex items-center gap-2">
+                            <input type="radio" name="dmYes" value="no" @checked($dmValue === 'no')> {{ __('common.no') }}
+                        </label>
+                    </div>
+                    <div id="clinical-dm-details-wrap" class="@if ($dmValue !== 'yes') hidden @endif">
+                        <label class="label mt-3" for="clinical-dm-details">{{ __('clinical.detailsIfYes') }}</label>
+                        <textarea class="input-field min-h-12" id="clinical-dm-details" name="dmDetails" rows="2" maxlength="2000">{{ old('dmDetails', $profile?->dm_details ?? '') }}</textarea>
+                        @error('dmDetails')
+                            <p role="alert" class="mt-1 text-xs font-medium text-red-600">{{ field_error($message) }}</p>
+                        @enderror
+                    </div>
+                </fieldset>
+            </div>
+
             <button type="submit" class="btn-primary">{{ __('clinical.saveProfile') }}</button>
         </form>
 
-        {{-- New / same-day edit visit form --}}
+        {{-- New / edit visit form --}}
         <div id="visit-form" class="card space-y-4 p-5">
             <div class="flex flex-wrap items-start justify-between gap-3">
                 <div>
@@ -125,216 +175,195 @@
                 @endif
             </div>
 
+            @if ($isDoctor && ! $topFormsLocked)
+                <div class="space-y-2 border-b border-slate-200 pb-3">
+                    <div class="flex flex-wrap gap-2">
+                        @foreach ($formTypes as $type => $label)
+                            @php
+                                $query = $editing
+                                    ? ['visit' => $editing->id]
+                                    : ['visitDate' => $visitDateValue];
+                            @endphp
+                            <a href="{{ route('prescriptions.create', ['patient' => $patient->id, 'form' => $type] + $query) }}"
+                               target="_blank" rel="noopener" class="btn-secondary btn-sm">
+                                {{ $label }}
+                            </a>
+                        @endforeach
+                    </div>
+                    <p class="text-xs text-slate-500">{{ __('prescription.openFormHint') }}</p>
+                </div>
+            @endif
+
             <form method="POST"
                   action="{{ $editing ? route('clinical.visits.update', [$patient->id, $editing->id]) : route('clinical.visits.store', $patient->id) }}"
-                  class="space-y-4">
+                  class="space-y-6">
                 @csrf
 
                 <div class="max-w-xs">
                     <label class="label" for="visit-date">{{ __('clinical.visitDate') }}</label>
-                    <input class="input-field" id="visit-date" name="visitDate" type="date" max="{{ $today }}"
-                           value="{{ $visitDateValue }}" @if ($errors->has('visitDate')) aria-invalid="true" @endif>
+                    <input class="input-field" id="visit-date" name="visitDate" type="date" max="{{ $today }}" value="{{ $visitDateValue }}">
                     @error('visitDate')
                         <p role="alert" class="mt-1 text-xs font-medium text-red-600">{{ field_error($message) }}</p>
                     @enderror
                 </div>
 
-                <div>
-                    <label class="label" for="visit-complaint">{{ __('clinical.chiefComplaint') }}</label>
-                    <textarea class="input-field min-h-16" id="visit-complaint" name="chiefComplaint" rows="2" maxlength="2000"
-                              @if ($errors->has('chiefComplaint')) aria-invalid="true" @endif>{{ old('chiefComplaint', $editing?->chief_complaint ?? '') }}</textarea>
-                    @error('chiefComplaint')
-                        <p role="alert" class="mt-1 text-xs font-medium text-red-600">{{ field_error($message) }}</p>
-                    @enderror
-                </div>
+                {{-- 1. Clinical notes --}}
+                <details class="rounded-xl border border-slate-200 p-4" @if ($errors->any()) open @endif>
+                    <summary class="cursor-pointer text-sm font-semibold text-slate-800">{{ __('clinical.clinicalNotes') }}</summary>
+                    <div class="mt-4 space-y-3">
+                        <div>
+                            <label class="label" for="visit-complaint">{{ __('clinical.chiefComplaint') }} (C/C)</label>
+                            <textarea class="input-field min-h-16" id="visit-complaint" name="chiefComplaint" rows="2" maxlength="2000">{{ old('chiefComplaint', $editing?->chief_complaint ?? '') }}</textarea>
+                            @error('chiefComplaint')<p role="alert" class="mt-1 text-xs font-medium text-red-600">{{ field_error($message) }}</p>@enderror
+                        </div>
 
-                <div>
-                    <label class="label" for="visit-notes">{{ __('clinical.visitNotes') }}</label>
-                    <textarea class="input-field min-h-24" id="visit-notes" name="notes" rows="4" maxlength="5000"
-                              @if ($errors->has('notes')) aria-invalid="true" @endif>{{ old('notes', $editing?->notes ?? '') }}</textarea>
-                    @error('notes')
-                        <p role="alert" class="mt-1 text-xs font-medium text-red-600">{{ field_error($message) }}</p>
-                    @enderror
-                </div>
-
-                <div>
-                    <h3 class="text-sm font-semibold text-slate-800">{{ __('clinical.eyeExamTitle') }}</h3>
-                    <p class="mt-1 text-xs text-slate-500">{{ __('clinical.eyeExamHint') }}</p>
-                </div>
-
-                <table id="eye-exam-table" class="min-w-full divide-y divide-slate-200 text-sm">
-                    <thead class="bg-slate-50">
-                        <tr>
-                            <th class="px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">Label</th>
-                            <th class="px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">{{ __('clinical.leftEye') }}</th>
-                            <th class="px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">{{ __('clinical.rightEye') }}</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-slate-100">
-                        {{-- Visual acuity --}}
-                        <tr>
-                            <td class="px-3 py-2 text-xs font-medium text-slate-500">{{ __('clinical.visualAcuity') }}</td>
-                            <td class="px-3 py-2">
-                                <input class="input-field" id="leftEye-acuity" name="leftEyeVisualAcuity" type="text" maxlength="32"
-                                       value="{{ $left['acuity'] }}"
-                                       aria-label="{{ __('clinical.leftEye') }} · {{ __('clinical.visualAcuity') }}"
-                                       @if ($errors->has('leftEyeVisualAcuity')) aria-invalid="true" @endif>
-                                @error('leftEyeVisualAcuity')
-                                    <p role="alert" class="mt-1 text-xs font-medium text-red-600">{{ field_error($message) }}</p>
-                                @enderror
-                            </td>
-                            <td class="px-3 py-2">
-                                <input class="input-field" id="rightEye-acuity" name="rightEyeVisualAcuity" type="text" maxlength="32"
-                                       value="{{ $right['acuity'] }}"
-                                       aria-label="{{ __('clinical.rightEye') }} · {{ __('clinical.visualAcuity') }}"
-                                       @if ($errors->has('rightEyeVisualAcuity')) aria-invalid="true" @endif>
-                                @error('rightEyeVisualAcuity')
-                                    <p role="alert" class="mt-1 text-xs font-medium text-red-600">{{ field_error($message) }}</p>
-                                @enderror
-                            </td>
-                        </tr>
-
-                        {{-- Intraocular pressure --}}
-                        <tr>
-                            <td class="px-3 py-2 text-xs font-medium text-slate-500">{{ __('clinical.intraocularPressure') }}</td>
-                            <td class="px-3 py-2">
-                                <input class="input-field" id="leftEye-iop" name="leftEyeIntraocularPressure" type="text" maxlength="16"
-                                       value="{{ $left['iop'] }}"
-                                       aria-label="{{ __('clinical.leftEye') }} · {{ __('clinical.intraocularPressure') }}"
-                                       @if ($errors->has('leftEyeIntraocularPressure')) aria-invalid="true" @endif>
-                                @error('leftEyeIntraocularPressure')
-                                    <p role="alert" class="mt-1 text-xs font-medium text-red-600">{{ field_error($message) }}</p>
-                                @enderror
-                            </td>
-                            <td class="px-3 py-2">
-                                <input class="input-field" id="rightEye-iop" name="rightEyeIntraocularPressure" type="text" maxlength="16"
-                                       value="{{ $right['iop'] }}"
-                                       aria-label="{{ __('clinical.rightEye') }} · {{ __('clinical.intraocularPressure') }}"
-                                       @if ($errors->has('rightEyeIntraocularPressure')) aria-invalid="true" @endif>
-                                @error('rightEyeIntraocularPressure')
-                                    <p role="alert" class="mt-1 text-xs font-medium text-red-600">{{ field_error($message) }}</p>
-                                @enderror
-                            </td>
-                        </tr>
-
-                        {{-- Refraction: sphere / cylinder @ axis (side by side in one row) --}}
-                        <tr>
-                            <td class="px-3 py-2 text-xs font-medium text-slate-500">{{ __('clinical.rx') }}</td>
-                            <td class="px-3 py-2">
-                                <div class="flex flex-row gap-2 items-baseline">
-                                    <div class="flex flex-col gap-1">
-                                        <label class="label block text-xs" for="leftEye-sphere">{{ __('clinical.sphere') }}</label>
-                                        <input class="input-field" id="leftEye-sphere" name="leftEyeSphere" type="text" maxlength="16"
-                                               value="{{ $left['sphere'] }}"
-                                               aria-label="{{ __('clinical.leftEye') }} · {{ __('clinical.rx') }} · {{ __('clinical.sphere') }}"
-                                               @if ($errors->has('leftEyeSphere')) aria-invalid="true" @endif>
-                                        @error('leftEyeSphere')
-                                            <p role="alert" class="mt-1 text-xs font-medium text-red-600">{{ field_error($message) }}</p>
-                                        @enderror
-                                    </div>
-                                    <div class="flex flex-col gap-1">
-                                        <label class="label block text-xs" for="leftEye-cylinder">{{ __('clinical.cylinder') }}</label>
-                                        <input class="input-field" id="leftEye-cylinder" name="leftEyeCylinder" type="text" maxlength="16"
-                                               value="{{ $left['cylinder'] }}"
-                                               aria-label="{{ __('clinical.leftEye') }} · {{ __('clinical.rx') }} · {{ __('clinical.cylinder') }}"
-                                               @if ($errors->has('leftEyeCylinder')) aria-invalid="true" @endif>
-                                        @error('leftEyeCylinder')
-                                            <p role="alert" class="mt-1 text-xs font-medium text-red-600">{{ field_error($message) }}</p>
-                                        @enderror
-                                    </div>
-                                    <div class="flex flex-col gap-1">
-                                        <label class="label block text-xs" for="leftEye-axis">{{ __('clinical.axis') }}</label>
-                                        <input class="input-field" id="leftEye-axis" name="leftEyeAxis" type="text" maxlength="8"
-                                               value="{{ $left['axis'] }}"
-                                               aria-label="{{ __('clinical.leftEye') }} · {{ __('clinical.rx') }} · {{ __('clinical.axis') }}"
-                                               @if ($errors->has('leftEyeAxis')) aria-invalid="true" @endif>
-                                        @error('leftEyeAxis')
-                                            <p role="alert" class="mt-1 text-xs font-medium text-red-600">{{ field_error($message) }}</p>
-                                        @enderror
-                                    </div>
+                        <details class="rounded-lg border border-slate-200 p-3" @if ($errors->hasAny(['extLidsOd','extLidsOs','extConjunctivaOd','extConjunctivaOs','extCorneaOd','extCorneaOs','extAcOd','extAcOs','extPupilOd','extPupilOs','extLensOd','extLensOs'])) open @endif>
+                            <summary class="cursor-pointer text-sm font-medium text-slate-700">{{ __('clinical.externalExam') }}</summary>
+                            <div class="mt-3 space-y-3">
+                                <div class="grid grid-cols-2 gap-2 sm:grid-cols-[10rem_1fr_1fr] sm:items-end sm:gap-3">
+                                    <span class="col-span-2 text-xs font-semibold uppercase tracking-wide text-slate-500 sm:col-span-1">{{ __('clinical.finding') }}</span>
+                                    <span class="text-xs font-semibold uppercase tracking-wide text-slate-500">{{ __('clinical.rightEye') }}</span>
+                                    <span class="text-xs font-semibold uppercase tracking-wide text-slate-500">{{ __('clinical.leftEye') }}</span>
                                 </div>
-                            </td>
-                            <td class="px-3 py-2">
-                                <div class="flex flex-row gap-2 items-baseline">
-                                    <div class="flex flex-col gap-1">
-                                        <label class="label block text-xs" for="rightEye-sphere">{{ __('clinical.sphere') }}</label>
-                                        <input class="input-field" id="rightEye-sphere" name="rightEyeSphere" type="text" maxlength="16"
-                                               value="{{ $right['sphere'] }}"
-                                               aria-label="{{ __('clinical.rightEye') }} · {{ __('clinical.rx') }} · {{ __('clinical.sphere') }}"
-                                               @if ($errors->has('rightEyeSphere')) aria-invalid="true" @endif>
-                                        @error('rightEyeSphere')
-                                            <p role="alert" class="mt-1 text-xs font-medium text-red-600">{{ field_error($message) }}</p>
-                                        @enderror
+                                @foreach ($extFields as [$base, $prefix])
+                                    <div class="grid grid-cols-2 gap-2 sm:grid-cols-[10rem_1fr_1fr] sm:items-center sm:gap-3">
+                                        <span class="col-span-2 text-sm text-slate-700 sm:col-span-1">{{ __('clinical.'.$base) }}</span>
+                                        <div class="min-w-0">
+                                            <label class="sr-only" for="{{ $prefix }}-od">{{ __('clinical.'.$base) }} {{ __('clinical.rightEye') }}</label>
+                                            <input class="input-field w-full" id="{{ $prefix }}-od" name="{{ $base }}Od" type="text" maxlength="255" value="{{ old($base.'Od', $editing?->{$prefix.'_od'} ?? '') }}">
+                                            @error($base.'Od')<p role="alert" class="mt-1 text-xs font-medium text-red-600">{{ field_error($message) }}</p>@enderror
+                                        </div>
+                                        <div class="min-w-0">
+                                            <label class="sr-only" for="{{ $prefix }}-os">{{ __('clinical.'.$base) }} {{ __('clinical.leftEye') }}</label>
+                                            <input class="input-field w-full" id="{{ $prefix }}-os" name="{{ $base }}Os" type="text" maxlength="255" value="{{ old($base.'Os', $editing?->{$prefix.'_os'} ?? '') }}">
+                                            @error($base.'Os')<p role="alert" class="mt-1 text-xs font-medium text-red-600">{{ field_error($message) }}</p>@enderror
+                                        </div>
                                     </div>
-                                    <div class="flex flex-col gap-1">
-                                        <label class="label block text-xs" for="rightEye-cylinder">{{ __('clinical.cylinder') }}</label>
-                                        <input class="input-field" id="rightEye-cylinder" name="rightEyeCylinder" type="text" maxlength="16"
-                                               value="{{ $right['cylinder'] }}"
-                                               aria-label="{{ __('clinical.rightEye') }} · {{ __('clinical.rx') }} · {{ __('clinical.cylinder') }}"
-                                               @if ($errors->has('rightEyeCylinder')) aria-invalid="true" @endif>
-                                        @error('rightEyeCylinder')
-                                            <p role="alert" class="mt-1 text-xs font-medium text-red-600">{{ field_error($message) }}</p>
-                                        @enderror
-                                    </div>
-                                    <div class="flex flex-col gap-1">
-                                        <label class="label block text-xs" for="rightEye-axis">{{ __('clinical.axis') }}</label>
-                                        <input class="input-field" id="rightEye-axis" name="rightEyeAxis" type="text" maxlength="8"
-                                               value="{{ $right['axis'] }}"
-                                               aria-label="{{ __('clinical.rightEye') }} · {{ __('clinical.rx') }} · {{ __('clinical.axis') }}"
-                                               @if ($errors->has('rightEyeAxis')) aria-invalid="true" @endif>
-                                        @error('rightEyeAxis')
-                                            <p role="alert" class="mt-1 text-xs font-medium text-red-600">{{ field_error($message) }}</p>
-                                        @enderror
-                                    </div>
+                                @endforeach
+                            </div>
+                        </details>
+                    </div>
+                </details>
+
+                {{-- 2. Refraction --}}
+                <details class="rounded-xl border border-slate-200 p-4" @if ($errors->any()) open @endif>
+                    <summary class="cursor-pointer text-sm font-semibold text-slate-800">{{ __('clinical.refraction') }}</summary>
+                    <div class="mt-4 space-y-5">
+                        <div>
+                            <h4 class="text-xs font-semibold uppercase tracking-wide text-slate-500">{{ __('clinical.vaUnaided') }}</h4>
+                            <div class="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                <div>
+                                    <label class="label" for="va-unaided-od">{{ __('clinical.rightEye') }}</label>
+                                    <input class="input-field w-full" id="va-unaided-od" name="vaUnaidedOd" type="text" maxlength="32" value="{{ old('vaUnaidedOd', $editing?->va_unaided_od ?? '') }}">
                                 </div>
-                            </td>
-                        </tr>
+                                <div>
+                                    <label class="label" for="va-unaided-os">{{ __('clinical.leftEye') }}</label>
+                                    <input class="input-field w-full" id="va-unaided-os" name="vaUnaidedOs" type="text" maxlength="32" value="{{ old('vaUnaidedOs', $editing?->va_unaided_os ?? '') }}">
+                                </div>
+                            </div>
+                        </div>
 
-                        {{-- Diagnostic findings --}}
-                        <tr>
-                            <td class="px-3 py-2 text-xs font-medium text-slate-500">{{ __('clinical.findings') }}</td>
-                            <td class="px-3 py-2">
-                                <textarea class="input-field min-h-16" id="leftEye-findings" name="leftEyeFindings" rows="2" maxlength="2000"
-                                          aria-label="{{ __('clinical.leftEye') }} · {{ __('clinical.findings') }}"
-                                          @if ($errors->has('leftEyeFindings')) aria-invalid="true" @endif>{{ $left['findings'] }}</textarea>
-                                @error('leftEyeFindings')
-                                    <p role="alert" class="mt-1 text-xs font-medium text-red-600">{{ field_error($message) }}</p>
-                                @enderror
-                            </td>
-                            <td class="px-3 py-2">
-                                <textarea class="input-field min-h-16" id="rightEye-findings" name="rightEyeFindings" rows="2" maxlength="2000"
-                                          aria-label="{{ __('clinical.rightEye') }} · {{ __('clinical.findings') }}"
-                                          @if ($errors->has('rightEyeFindings')) aria-invalid="true" @endif>{{ $right['findings'] }}</textarea>
-                                @error('rightEyeFindings')
-                                    <p role="alert" class="mt-1 text-xs font-medium text-red-600">{{ field_error($message) }}</p>
-                                @enderror
-                            </td>
-                        </tr>
+                        @php
+                            $triple = [
+                                'lensometer' => ['clinical.lensometer', 'lensometer', 'lensometer'],
+                                'ar' => ['clinical.ar', 'ar', 'ar'],
+                            ];
+                        @endphp
+                        @foreach ($triple as $group => [$labelKey, $odBase, $osBase])
+                            <div>
+                                <h4 class="text-xs font-semibold uppercase tracking-wide text-slate-500">{{ __($labelKey) }}</h4>
+                                <div class="mt-2 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                                    @foreach ([['od', __('clinical.rightEye')], ['os', __('clinical.leftEye')]] as [$eye, $eyeLabel])
+                                        @php
+                                            $nameBase = $group === 'ar' ? 'ar'.ucfirst($eye) : 'lensometer'.ucfirst($eye);
+                                            $colBase = $group === 'ar' ? 'ar_'.$eye : 'lensometer_'.$eye;
+                                        @endphp
+                                        <div>
+                                            <label class="label">{{ $eyeLabel }}</label>
+                                            <div class="flex gap-1">
+                                                <input class="input-field" name="{{ $nameBase }}Sphere" type="text" maxlength="16" placeholder="{{ __('clinical.sphere') }}" value="{{ old($nameBase.'Sphere', $editing?->{$colBase.'_sphere'} ?? '') }}">
+                                                <input class="input-field" name="{{ $nameBase }}Cylinder" type="text" maxlength="16" placeholder="{{ __('clinical.cylinder') }}" value="{{ old($nameBase.'Cylinder', $editing?->{$colBase.'_cylinder'} ?? '') }}">
+                                                <input class="input-field" name="{{ $nameBase }}Axis" type="text" maxlength="8" placeholder="{{ __('clinical.axis') }}" value="{{ old($nameBase.'Axis', $editing?->{$colBase.'_axis'} ?? '') }}">
+                                            </div>
+                                        </div>
+                                    @endforeach
+                                </div>
+                            </div>
+                        @endforeach
 
-                        {{-- Rx drugs (last row) --}}
-                        <tr>
-                            <td class="px-3 py-2 text-xs font-medium text-slate-500">{{ __('clinical.rxDrugs') }}</td>
-                            <td class="px-3 py-2">
-                                <textarea class="input-field min-h-16" id="leftEye-drugs" name="leftEyeDrugs" rows="2" maxlength="2000"
-                                          aria-label="{{ __('clinical.leftEye') }} · {{ __('clinical.rxDrugs') }}"
-                                          @if ($errors->has('leftEyeDrugs')) aria-invalid="true" @endif>{{ $left['drugs'] }}</textarea>
-                                @error('leftEyeDrugs')
-                                    <p role="alert" class="mt-1 text-xs font-medium text-red-600">{{ field_error($message) }}</p>
-                                @enderror
-                            </td>
-                            <td class="px-3 py-2">
-                                <textarea class="input-field min-h-16" id="rightEye-drugs" name="rightEyeDrugs" rows="2" maxlength="2000"
-                                          aria-label="{{ __('clinical.rightEye') }} · {{ __('clinical.rxDrugs') }}"
-                                          @if ($errors->has('rightEyeDrugs')) aria-invalid="true" @endif>{{ $right['drugs'] }}</textarea>
-                                @error('rightEyeDrugs')
-                                    <p role="alert" class="mt-1 text-xs font-medium text-red-600">{{ field_error($message) }}</p>
-                                @enderror
-                            </td>
-                        </tr>
-                    </tbody>
-                </table>
+                        <div>
+                            <h4 class="text-xs font-semibold uppercase tracking-wide text-slate-500">{{ __('clinical.aidedVa') }}</h4>
+                            <div class="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                <div>
+                                    <label class="label" for="aided-va-od">{{ __('clinical.rightEye') }}</label>
+                                    <input class="input-field w-full" id="aided-va-od" name="aidedVaOd" type="text" maxlength="32" value="{{ old('aidedVaOd', $editing?->aided_va_od ?? '') }}">
+                                </div>
+                                <div>
+                                    <label class="label" for="aided-va-os">{{ __('clinical.leftEye') }}</label>
+                                    <input class="input-field w-full" id="aided-va-os" name="aidedVaOs" type="text" maxlength="32" value="{{ old('aidedVaOs', $editing?->aided_va_os ?? '') }}">
+                                </div>
+                            </div>
+                        </div>
 
-                <button type="submit" class="btn-primary">{{ $editing ? __('common.save') : __('clinical.saveVisit') }}</button>
+                        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                            <div>
+                                <label class="label" for="pd-mm">{{ __('clinical.pdDistance') }}</label>
+                                <input class="input-field w-full" id="pd-mm" name="pdMm" type="text" maxlength="32" value="{{ old('pdMm', $editing?->pd_mm ?? '') }}">
+                            </div>
+                            <div>
+                                <label class="label" for="pd-near-mm">{{ __('clinical.pdNear') }}</label>
+                                <input class="input-field w-full" id="pd-near-mm" name="pdNearMm" type="text" maxlength="32" value="{{ old('pdNearMm', $editing?->pd_near_mm ?? '') }}">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                            <div>
+                                <label class="label" for="add-od">{{ __('clinical.add') }} — {{ __('clinical.rightEye') }}</label>
+                                <input class="input-field w-full" id="add-od" name="addOd" type="text" maxlength="32" value="{{ old('addOd', $editing?->add_od ?? '') }}">
+                            </div>
+                            <div>
+                                <label class="label" for="add-os">{{ __('clinical.add') }} — {{ __('clinical.leftEye') }}</label>
+                                <input class="input-field w-full" id="add-os" name="addOs" type="text" maxlength="32" value="{{ old('addOs', $editing?->add_os ?? '') }}">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                            <div>
+                                <label class="label" for="iop-od">{{ __('clinical.iop') }} — {{ __('clinical.rightEye') }}</label>
+                                <input class="input-field w-full" id="iop-od" name="iopOd" type="text" maxlength="16" value="{{ old('iopOd', $editing?->iop_od ?? '') }}">
+                            </div>
+                            <div>
+                                <label class="label" for="iop-os">{{ __('clinical.iop') }} — {{ __('clinical.leftEye') }}</label>
+                                <input class="input-field w-full" id="iop-os" name="iopOs" type="text" maxlength="16" value="{{ old('iopOs', $editing?->iop_os ?? '') }}">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                            <div>
+                                <label class="label" for="fundus-od">{{ __('clinical.fundus') }} — {{ __('clinical.rightEye') }}</label>
+                                <input class="input-field w-full" id="fundus-od" name="fundusOd" type="text" maxlength="255" value="{{ old('fundusOd', $editing?->fundus_od ?? '') }}">
+                            </div>
+                            <div>
+                                <label class="label" for="fundus-os">{{ __('clinical.fundus') }} — {{ __('clinical.leftEye') }}</label>
+                                <input class="input-field w-full" id="fundus-os" name="fundusOs" type="text" maxlength="255" value="{{ old('fundusOs', $editing?->fundus_os ?? '') }}">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="label" for="assessment">{{ __('clinical.ass') }}</label>
+                            <textarea class="input-field min-h-20" id="assessment" name="assessment" rows="3" maxlength="5000">{{ old('assessment', $editing?->assessment ?? '') }}</textarea>
+                        </div>
+
+                        <div>
+                            <label class="label" for="notes">{{ __('clinical.visitNotes') }}</label>
+                            <textarea class="input-field min-h-24" id="notes" name="notes" rows="4" maxlength="5000">{{ old('notes', $editing?->notes ?? '') }}</textarea>
+                        </div>
+                    </div>
+                </details>
+
+                <div>
+                    <button type="submit" class="btn-primary">{{ __('clinical.saveVisit') }}</button>
+                </div>
             </form>
         </div>
 
@@ -344,189 +373,157 @@
                 <h2 class="text-sm font-semibold text-slate-800">{{ __('clinical.visitsTitle') }}</h2>
                 <span class="text-xs text-slate-500">{{ __('clinical.visitsCount', ['count' => $visits->count()]) }}</span>
             </div>
-
             @if ($visits->isEmpty())
                 <div class="card p-5 text-sm text-slate-500">{{ __('clinical.noVisits') }}</div>
             @else
                 @foreach ($visits as $visit)
-                    @php
-                        $rows = $eyeRows($visit);
-                        $hasEyeData = false;
-                        foreach ($rows as $row) {
-                            if ($row['left'] !== null && $row['left'] !== '' || $row['right'] !== null && $row['right'] !== '') {
-                                $hasEyeData = true;
-                                break;
-                            }
-                        }
-                    @endphp
-                    <article id="visit-{{ $visit->id }}" class="card space-y-3 p-5">
-                        <div class="flex flex-wrap items-start justify-between gap-3">
-                            <div>
-                                <h3 class="text-sm font-semibold text-slate-800">
-                                    {{ ClinicTime::formatInTz($visit->visit_date, $timezone, ['dateStyle' => 'medium']) }}
-                                </h3>
-                                <p class="mt-1 text-xs text-slate-500">
-                                    {{ __('clinical.author') }}: {{ $visit->author?->name ?? '—' }}
-                                    · {{ ClinicTime::formatInTz($visit->created_at, $timezone) }}
-                                </p>
-                            </div>
-                            <div class="flex items-center gap-2">
-                                @if ($visit->can_edit)
-                                    <a href="{{ route('clinical.show', $patient->id) }}?edit={{ $visit->id }}#visit-form"
-                                       class="text-xs font-medium text-brand-700 hover:underline">{{ __('common.edit') }}</a>
-                                @else
-                                    <span class="text-xs text-slate-400">
-                                        {{ $visit->lock_reason === VisitEditPolicy::DAY_PASSED ? __('clinical.lockedDayPassed') : __('clinical.lockedNotAuthor') }}
-                                    </span>
+                    @php $visitFormsLocked = $clinicDayPassed($visit->visit_date?->format('Y-m-d'), $visit->created_at); @endphp
+                    <article id="visit-{{ $visit->id }}" class="card p-5">
+                        <details class="group visit-details">
+                            <summary class="flex cursor-pointer list-none flex-wrap items-start justify-between gap-3">
+                                <div class="flex items-start gap-2">
+                                    <span class="mt-0.5 text-sm text-brand-700 transition-transform group-open:rotate-180" aria-hidden="true">▼</span>
+                                    <div>
+                                        <h3 class="text-sm font-semibold text-slate-800">{{ ClinicTime::formatInTz($visit->visit_date, $timezone, ['dateStyle' => 'medium']) }}</h3>
+                                        <p class="mt-1 text-xs text-slate-500">{{ __('clinical.author') }}: {{ $visit->author?->name ?? '—' }} · {{ ClinicTime::formatInTz($visit->created_at, $timezone) }}</p>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    @if ($visit->can_edit)
+                                        <a href="{{ route('clinical.show', $patient->id) }}?edit={{ $visit->id }}#visit-form" class="text-xs font-medium text-brand-700 hover:underline">{{ __('common.edit') }}</a>
+                                    @else
+                                        <span class="text-xs text-slate-400">{{ $visit->lock_reason === VisitEditPolicy::DAY_PASSED ? __('clinical.lockedDayPassed') : __('clinical.lockedNotAuthor') }}</span>
+                                    @endif
+                                </div>
+                            </summary>
+                            <div class="mt-3 space-y-2">
+                                @if ($visit->chief_complaint)
+                                    <div>
+                                        <p class="text-xs font-semibold uppercase tracking-wide text-slate-400">{{ __('clinical.chiefComplaint') }} (C/C)</p>
+                                        <p class="mt-1 whitespace-pre-wrap text-sm text-slate-700">{{ $visit->chief_complaint }}</p>
+                                    </div>
                                 @endif
-                            </div>
-                        </div>
+                                @if ($visit->assessment)
+                                    <div>
+                                        <p class="text-xs font-semibold uppercase tracking-wide text-slate-400">{{ __('clinical.ass') }}</p>
+                                        <p class="mt-1 whitespace-pre-wrap text-sm text-slate-700">{{ $visit->assessment }}</p>
+                                    </div>
+                                @endif
+                                @if ($visit->notes)
+                                    <div>
+                                        <p class="text-xs font-semibold uppercase tracking-wide text-slate-400">{{ __('clinical.visitNotes') }}</p>
+                                        <p class="mt-1 whitespace-pre-wrap text-sm text-slate-700">{{ $visit->notes }}</p>
+                                    </div>
+                                @endif
 
-                        @if ($visit->chief_complaint)
-                            <div>
-                                <p class="text-xs font-semibold uppercase tracking-wide text-slate-400">{{ __('clinical.chiefComplaint') }}</p>
-                                <p class="mt-1 whitespace-pre-wrap text-sm text-slate-700">{{ $visit->chief_complaint }}</p>
-                            </div>
-                        @endif
-
-                        @if ($visit->notes)
-                            <div>
-                                <p class="text-xs font-semibold uppercase tracking-wide text-slate-400">{{ __('clinical.visitNotes') }}</p>
-                                <p class="mt-1 whitespace-pre-wrap text-sm text-slate-700">{{ $visit->notes }}</p>
-                            </div>
-                        @endif
-
-                        @if ($hasEyeData)
-                            <div class="overflow-hidden rounded-lg border border-slate-200">
-                                <table class="min-w-full divide-y divide-slate-200 text-sm">
-                                    <thead class="bg-slate-50">
-                                        <tr>
-                                            <th class="px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">Label</th>
-                                            <th class="px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">{{ __('clinical.leftEye') }}</th>
-                                            <th class="px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">{{ __('clinical.rightEye') }}</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody class="divide-y divide-slate-100">
-                                        @foreach ($rows as $row)
-                                            @if ($row['left'] !== null && $row['left'] !== '' || $row['right'] !== null && $row['right'] !== '')
+                                @php
+                                    $legacyRows = $legacyEyeRows($visit);
+                                    $hasLegacyEyeData = false;
+                                    foreach ($legacyRows as $legacyRow) {
+                                        if (($legacyRow['left'] !== null && $legacyRow['left'] !== '')
+                                            || ($legacyRow['right'] !== null && $legacyRow['right'] !== '')) {
+                                            $hasLegacyEyeData = true;
+                                            break;
+                                        }
+                                    }
+                                @endphp
+                                @if ($hasLegacyEyeData)
+                                    <div class="overflow-hidden rounded-lg border border-slate-200">
+                                        <table class="min-w-full divide-y divide-slate-200 text-sm">
+                                            <thead class="bg-slate-50">
                                                 <tr>
-                                                    <td class="px-3 py-2 text-xs font-medium text-slate-500">{{ $row['label'] }}</td>
-                                                    <td class="px-3 py-2 whitespace-pre-wrap text-slate-700">{{ $row['left'] ?? '—' }}</td>
-                                                    <td class="px-3 py-2 whitespace-pre-wrap text-slate-700">{{ $row['right'] ?? '—' }}</td>
+                                                    <th class="px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">{{ __('common.label') }}</th>
+                                                    <th class="px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">{{ __('clinical.leftEye') }}</th>
+                                                    <th class="px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">{{ __('clinical.rightEye') }}</th>
                                                 </tr>
-                                            @endif
-                                        @endforeach
-                                    </tbody>
-                                </table>
+                                            </thead>
+                                            <tbody class="divide-y divide-slate-100">
+                                                @foreach ($legacyRows as $legacyRow)
+                                                    @if (($legacyRow['left'] !== null && $legacyRow['left'] !== '')
+                                                        || ($legacyRow['right'] !== null && $legacyRow['right'] !== ''))
+                                                        <tr>
+                                                            <td class="px-3 py-2 text-xs font-medium text-slate-500">{{ $legacyRow['label'] }}</td>
+                                                            <td class="px-3 py-2 whitespace-pre-wrap text-slate-700">{{ $legacyRow['left'] ?? '—' }}</td>
+                                                            <td class="px-3 py-2 whitespace-pre-wrap text-slate-700">{{ $legacyRow['right'] ?? '—' }}</td>
+                                                        </tr>
+                                                    @endif
+                                                @endforeach
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                @endif
+
+                                <div class="mt-3 border-t border-slate-200 pt-3">
+                                    <p class="text-xs font-semibold uppercase tracking-wide text-slate-400">{{ __('prescription.printableForms') }}</p>
+
+                                    @if ($visit->prescriptionForms->isNotEmpty())
+                                        <ul class="mt-2 space-y-2 text-sm">
+                                            @foreach ($visit->prescriptionForms as $saved)
+                                                <li class="flex flex-wrap items-center gap-2">
+                                                    <span class="text-slate-600">
+                                                        {{ match ($saved->form_type) {
+                                                            PrescriptionForm::TYPE_EYE_PRESCRIPTION_CARD => __('prescription.eyeCard'),
+                                                            PrescriptionForm::TYPE_SICK_LEAVE => __('prescription.sickLeave'),
+                                                            PrescriptionForm::TYPE_OCULAR_MOTILITY => __('prescription.ocularMotility'),
+                                                            default => __('prescription.paper'),
+                                                        } }}
+                                                    </span>
+                                                    @if ($saved->prescriber_name)
+                                                        <span class="text-xs text-slate-400">{{ $saved->prescriber_name }}</span>
+                                                    @endif
+                                                    <a href="{{ route('prescriptions.show', ['patient' => $patient->id, 'prescription' => $saved->id]) }}"
+                                                       target="_blank" rel="noopener" class="ml-auto text-xs font-medium text-brand-700 hover:underline">{{ __('prescription.view') }}</a>
+                                                    @unless ($saved->form_type === PrescriptionForm::TYPE_OCULAR_MOTILITY)
+                                                        <a href="{{ route('prescriptions.show', ['patient' => $patient->id, 'prescription' => $saved->id]) }}?print=1"
+                                                           target="_blank" rel="noopener" class="text-xs font-medium text-brand-700 hover:underline">{{ __('common.print') }}</a>
+                                                    @endunless
+                                                    @php $savedFormLocked = $clinicDayPassed($saved->visit?->visit_date?->format('Y-m-d'), $saved->created_at); @endphp
+                                                    @if ($isDoctor && ! $savedFormLocked && (string) $saved->prescriber_user_id === (string) auth()->id())
+                                                        <a href="{{ route('prescriptions.edit', ['patient' => $patient->id, 'prescription' => $saved->id]) }}"
+                                                           class="text-xs font-medium text-slate-600 hover:underline">{{ __('common.edit') }}</a>
+                                                    @endif
+                                                </li>
+                                            @endforeach
+                                        </ul>
+                                    @else
+                                        <p class="mt-2 text-xs text-slate-500">{{ __('prescription.noForms') }}</p>
+                                    @endif
+
+                                    @if ($isDoctor && ! $visitFormsLocked)
+                                        <div class="mt-3 flex flex-wrap gap-2">
+                                            @foreach ($formTypes as $type => $label)
+                                                <a href="{{ route('prescriptions.create', ['patient' => $patient->id, 'form' => $type, 'visit' => $visit->id]) }}"
+                                                   target="_blank" rel="noopener" class="btn-secondary btn-sm">
+                                                    {{ $label }}
+                                                </a>
+                                            @endforeach
+                                        </div>
+                                    @endif
+                                </div>
                             </div>
-                        @endif
+                        </details>
                     </article>
                 @endforeach
             @endif
         </div>
     </div>
+@endsection
 
-    <script>
+@push('scripts')
+<script>
     (function () {
-        var table = document.getElementById('eye-exam-table');
-        if (!table) return;
-
-        var rows = [];
-        table.querySelectorAll('tbody > tr').forEach(function (tr, r) {
-            var cells = [];
-            var cellElements = tr.querySelectorAll(':scope > td');
-            cellElements.forEach(function (td, s) {
-                if (s === 0) return; // skip the label cell
-                var cellInputs = Array.from(td.querySelectorAll('input, textarea'));
-                cells.push({ row: r, side: s - 1, inputs: cellInputs });
+        // Hx of HPN / Hx of DM: the details box is only shown when "yes".
+        [['hpnYes', 'clinical-hpn-details-wrap'], ['dmYes', 'clinical-dm-details-wrap']].forEach(function (pair) {
+            var radios = document.querySelectorAll('input[name="' + pair[0] + '"]');
+            var wrap = document.getElementById(pair[1]);
+            if (!radios.length || !wrap) return;
+            radios.forEach(function (radio) {
+                radio.addEventListener('change', function () {
+                    var checked = document.querySelector('input[name="' + pair[0] + '"]:checked');
+                    wrap.classList.toggle('hidden', !checked || checked.value !== 'yes');
+                });
             });
-            rows.push(cells);
-        });
-
-        var lastRow = rows.length - 1;
-
-        function focusAt(row, side, idx) {
-            var cell = rows[row] && rows[row][side];
-            if (!cell) return;
-            var i = Math.max(0, Math.min(idx, cell.inputs.length - 1));
-            if (cell.inputs[i]) {
-                cell.inputs[i].focus({ preventScroll: true });
-            }
-        }
-
-        function currentPosition(target) {
-            for (var r = 0; r < rows.length; r++) {
-                for (var s = 0; s < rows[r].length; s++) {
-                    var i = rows[r][s].inputs.indexOf(target);
-                    if (i !== -1) {
-                        return { row: r, side: s, idx: i };
-                    }
-                }
-            }
-            return null;
-        }
-
-        function shouldNavigate(target, key) {
-            if (target.tagName === 'INPUT') return true;
-            if (target.tagName === 'TEXTAREA') {
-                var start = target.selectionStart ?? 0;
-                var end = target.selectionEnd ?? 0;
-                var len = target.value.length;
-                if (key === 'ArrowLeft') return start === 0 && start === end;
-                if (key === 'ArrowRight') return end === len && start === end;
-                if (key === 'ArrowUp') return start === 0;
-                if (key === 'ArrowDown') return end === len;
-            }
-            return true;
-        }
-
-        table.addEventListener('keydown', function (e) {
-            if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return;
-            var target = e.target;
-            if (!target || !target.closest('#eye-exam-table')) return;
-            if (!shouldNavigate(target, e.key)) return;
-
-            var cur = currentPosition(target);
-            if (!cur) return;
-
-            e.preventDefault();
-
-            var cell = rows[cur.row][cur.side];
-            var lastIdx = cell.inputs.length - 1;
-            var nr = cur.row, ns = cur.side, ni = cur.idx;
-
-            if (e.key === 'ArrowRight') {
-                if (ni < lastIdx) {
-                    ni++;
-                } else if (ns === 0) {
-                    ns = 1;
-                    ni = 0;
-                } else {
-                    nr = nr < lastRow ? nr + 1 : 0;
-                    ns = 0;
-                    ni = 0;
-                }
-            } else if (e.key === 'ArrowLeft') {
-                if (ni > 0) {
-                    ni--;
-                } else if (ns === 1) {
-                    ns = 0;
-                    ni = lastIdx;
-                } else {
-                    nr = nr > 0 ? nr - 1 : lastRow;
-                    ns = 1;
-                    ni = rows[nr][1].inputs.length - 1;
-                }
-            } else if (e.key === 'ArrowDown') {
-                nr = nr < lastRow ? nr + 1 : 0;
-                ni = Math.min(cur.idx, rows[nr][ns].inputs.length - 1);
-            } else if (e.key === 'ArrowUp') {
-                nr = nr > 0 ? nr - 1 : lastRow;
-                ni = Math.min(cur.idx, rows[nr][ns].inputs.length - 1);
-            }
-
-            focusAt(nr, ns, ni);
         });
     })();
-    </script>
-@endsection
+</script>
+@endpush
