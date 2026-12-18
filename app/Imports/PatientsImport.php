@@ -30,7 +30,8 @@ class PatientsImport
         // One transaction: if anything fails, nothing is saved.
         DB::transaction(function () use ($spreadsheet, $authorId, &$summary) {
             foreach ($spreadsheet->getWorksheetIterator() as $sheet) {
-                $rows = $sheet->toArray(null, true, true, false);
+                $lastRow = max($sheet->getHighestDataRow(), 1);
+                $rows = $sheet->rangeToArray('A1:G' . $lastRow, null, true, true, false);
                 $summary[$sheet->getTitle()] = $this->importSheet($rows, $sheet->getTitle(), $authorId);
             }
         });
