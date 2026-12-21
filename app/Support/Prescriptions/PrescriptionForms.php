@@ -43,23 +43,21 @@ final class PrescriptionForms
     private const BAND = 0.945;
 
     /** Brand ramp, mirroring --color-brand-* in resources/css/app.css. */
-    private const BRAND_50 = [1.0, 0.969, 0.937];
+    private const BRAND_50 = [0.937, 0.965, 1.0];
 
-    private const BRAND_500 = [0.976, 0.451, 0.086];
+    private const BRAND_500 = [0.122, 0.486, 0.976];
 
-    private const BRAND_600 = [0.918, 0.345, 0.047];
+    private const BRAND_600 = [0.0, 0.4, 0.973];
 
-    private const BRAND_800 = [0.604, 0.204, 0.071];
+    private const BRAND_800 = [0.039, 0.227, 0.58];
 
-    private const BRAND_950 = [0.263, 0.078, 0.027];
-
-    private const WEBSITE = 'https://visioneye.clinic.et';
+    private const BRAND_950 = [0.024, 0.102, 0.278];
 
     /** Used when the clinic_address setting is blank (the public-site address). */
-    private const FALLBACK_ADDRESS = 'Kaliti Farid Building, 2nd floor, Addis Ababa, Ethiopia';
+    private const FALLBACK_ADDRESS = 'Kality Maseltegna Delta Building, 7th floor, Addis Ababa, Ethiopia';
 
     /** Used when the clinic_phone setting is blank (the seeded clinic numbers). */
-    private const FALLBACK_PHONE = '090 932 3232 / 094 474 6061';
+    private const FALLBACK_PHONE = '+251 91 188 5275 / +251 91 187 6744';
 
     private const LABEL_TRACK = 0.7;
 
@@ -659,17 +657,20 @@ final class PrescriptionForms
             2.2,
             'F3',
         );
-        $w->writeTrackedTextAt(
-            self::WEBSITE,
-            $textX,
-            745.0,
-            7.6,
-            0.8,
-            'F3',
-            'left',
-            0.0,
-            self::BRAND_600,
-        );
+        $website = trim((string) ($d['clinicWebsite'] ?? ''));
+        if ($website !== '') {
+            $w->writeTrackedTextAt(
+                $website,
+                $textX,
+                745.0,
+                7.6,
+                0.8,
+                'F3',
+                'left',
+                0.0,
+                self::BRAND_600,
+            );
+        }
 
         $this->eyeMotif($w, self::right() - 38.0, 769.0);
 
@@ -687,7 +688,7 @@ final class PrescriptionForms
 
     /**
      * Branded footer band shared by the three forms: the physical address,
-     * the website and the phone numbers in white on deep brand orange.
+     * the website and the phone numbers in white on the deep brand band.
      */
     private function footer(PdfWriter $w, array $d): void
     {
@@ -697,17 +698,18 @@ final class PrescriptionForms
         $w->fillRectColor(self::left(), $bandY, self::usable(), $bandH, ...self::BRAND_800);
         $w->fillRectColor(self::left(), $bandY + $bandH, self::usable(), 2.5, ...self::BRAND_500);
 
-        $items = [
+        $items = array_values(array_filter([
             $this->clinicAddress($d),
-            self::WEBSITE,
+            trim((string) ($d['clinicWebsite'] ?? '')),
             $this->clinicPhone($d),
-        ];
+        ], static fn (string $item): bool => $item !== ''));
+
         $size = 7.8;
         $widths = array_map(fn (string $item): float => $w->textWidth($item, $size, 'F1'), $items);
         $total = array_sum($widths);
         $minGap = 14.0;
 
-        if ($total + $minGap * 2.0 > self::usable()) {
+        if (count($items) === 3 && $total + $minGap * 2.0 > self::usable()) {
             $addressSpace = self::usable() - $widths[1] - $widths[2] - $minGap * 2.0;
             $items[0] = $this->ellipsizeLine($items[0], max(40.0, $addressSpace), $size);
             $widths[0] = $w->textWidth($items[0], $size, 'F1');

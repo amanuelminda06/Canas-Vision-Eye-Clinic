@@ -440,10 +440,11 @@ class PrescriptionFormController extends Controller
         $age = $patient->age === null ? '—' : (string) $patient->age;
 
         $common = [
-            'clinicNameEn' => __t('prescription.clinicNameEn'),
+            'clinicNameEn' => trim((string) Settings::get('clinic_name', config('app.name', 'Canas Vision Eye Clinic'))),
             'clinicNameAm' => __t('prescription.clinicNameAm'),
             'clinicPhone' => trim((string) Settings::get('clinic_phone', '')),
             'clinicAddress' => trim((string) Settings::get('clinic_address', '')),
+            'clinicWebsite' => trim((string) Settings::get('clinic_website', '')),
             'date' => (string) ($values['date'] ?? $visit->visit_date?->format('Y-m-d') ?? ''),
             'name' => (string) ($values['patientName'] ?? $patient->full_name),
             'cardNo' => (string) ($values['cardNo'] ?? $patient->system_id ?? ''),

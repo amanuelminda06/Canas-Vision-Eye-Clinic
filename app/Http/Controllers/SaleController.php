@@ -208,6 +208,8 @@ class SaleController extends Controller
             'canVoidDirectly' => Roles::canVoidDirectly($actor->role),
             'canRequestVoid' => Roles::canRequestVoid($actor->role),
             'clinicName' => (string) Settings::get('clinic_name', ''),
+            'clinicPhone' => trim((string) Settings::get('clinic_phone', '')),
+            'clinicAddress' => trim((string) Settings::get('clinic_address', '')),
             'currency' => Settings::currency(),
             'timezone' => Settings::timezone(),
         ]);

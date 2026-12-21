@@ -3,8 +3,8 @@
 // Generated from messages/am.json — do not edit by hand; edit the JSON and re-run scripts/convert-messages.php
 
 return [
-    'clinicNameEn' => 'Vision Optometry Medium Eye Clinic',
-    'clinicNameAm' => 'ቪዥን አፕቶሜትሪ መካከለኛ የዓይን ክሊኒክ',
+    'clinicNameEn' => 'Canas Vision Eye Clinic',
+    'clinicNameAm' => 'ካናስ የዓይን ህክምና ክሊኒክ',
     'formGenerated' => 'የመዝገቡ ፍሬዝን ተፈጥሯል።',
     'title' => 'የመዝገብ ፍሬዎች',
     'eyeCard' => 'የዓይን መዝገብ ክርት',

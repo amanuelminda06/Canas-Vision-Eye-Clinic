@@ -57,8 +57,14 @@
         {{-- Receipt --}}
         <div id="receipt" data-print-mode="a5" class="mx-auto w-full max-w-md rounded-xl border border-slate-200 bg-white p-5 text-slate-900">
             <header class="text-center">
-                <h2 class="text-lg font-semibold">{{ $clinicName }}</h2>
-                <p class="text-xs uppercase tracking-wide text-slate-500">{{ __('sales.receiptTitle') }}</p>
+                <h2 class="text-lg font-semibold text-brand-800">{{ $clinicName }}</h2>
+                @if (($clinicAddress ?? '') !== '')
+                    <p class="mt-1 text-xs text-slate-600">{{ $clinicAddress }}</p>
+                @endif
+                @if (($clinicPhone ?? '') !== '')
+                    <p class="text-xs text-slate-600">{{ $clinicPhone }}</p>
+                @endif
+                <p class="mt-2 text-xs font-semibold uppercase tracking-wide text-brand-600">{{ __('sales.receiptTitle') }}</p>
             </header>
 
             <dl class="mt-4 grid grid-cols-2 gap-y-1 text-sm">
@@ -114,7 +120,12 @@
                 <p class="mt-3 rounded bg-red-50 px-2 py-1 text-center text-xs font-semibold text-red-700">{{ __('sales.voidedWatermark') }}</p>
             @endif
 
-            <p class="mt-4 text-center text-xs text-slate-500">{{ __('sales.receiptFooter') }}</p>
+            <div class="mt-4 border-t border-slate-200 pt-3 text-center text-xs text-slate-500">
+                <p>{{ __('sales.receiptFooter') }}</p>
+                @if (($clinicPhone ?? '') !== '' || ($clinicAddress ?? '') !== '')
+                    <p class="mt-1">{{ collect([$clinicAddress ?? '', $clinicPhone ?? ''])->filter(fn ($v) => $v !== '')->implode(' · ') }}</p>
+                @endif
+            </div>
         </div>
 
         {{-- Pending void request notice --}}
