@@ -179,8 +179,8 @@ Route::middleware(['auth', 'password.changed', 'clinical'])->group(function () {
     Route::post('/patients/{patient}/prescriptions/{prescription}', [PrescriptionFormController::class, 'update'])->name('prescriptions.update');
 });
 
-// Saved forms are viewable by the OWNER and doctors; the controller enforces
-// this explicitly (the clinical middleware also allows OWNER + doctor).
+// Saved forms are viewable by the OWNER, doctors, and (printable PDFs only)
+// RECEPTION; the controller enforces this explicitly.
 Route::middleware(['auth', 'password.changed'])->group(function () {
     Route::get('/patients/{patient}/prescriptions/{prescription}', [PrescriptionFormController::class, 'show'])->name('prescriptions.show');
 });

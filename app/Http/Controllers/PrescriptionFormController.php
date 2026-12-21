@@ -15,6 +15,7 @@ use App\Support\DoctorSignature;
 use App\Support\Patients\PatientQueries;
 use App\Support\Prescriptions\PrescriptionForms;
 use App\Support\Prescriptions\PrescriptionFormValidation;
+use App\Support\Roles;
 use App\Support\Settings;
 use App\Support\Storage;
 use Illuminate\Http\RedirectResponse;
@@ -38,10 +39,10 @@ use Symfony\Component\HttpFoundation\Response;
  * name, qualification and registration are snapshotted from their staff row,
  * and their uploaded signature is drawn on the form. A doctor without a
  * signature on file cannot save a form. The OWNER and linked doctors may view
- * and print saved forms (the ocular motility form is view-only, never
- * printed); RECEPTION is denied clinical records. Every create, view, print,
- * edit and signature change is audited. Forms never reach the public site,
- * exports, SMS or campaigns.
+ * all saved forms; RECEPTION may view and print printable PDF forms (eye card,
+ * prescription paper, sick leave) but not the ocular-motility exam form. Every
+ * create, view, print, edit and signature change is audited. Forms never reach
+ * the public site, exports, SMS or campaigns.
  */
 class PrescriptionFormController extends Controller
 {
@@ -264,9 +265,11 @@ class PrescriptionFormController extends Controller
     public function show(Request $request, string $patient, string $prescription): Response
     {
         $actor = $request->user();
-        abort_unless($actor->canAccessClinical(), 403);
 
         $form = $this->findForm($patient, $prescription);
+
+        $printable = $form->form_type !== PrescriptionForm::TYPE_OCULAR_MOTILITY;
+        abort_unless($actor->canAccessClinical() || ($printable && $actor->role === Roles::RECEPTION), 403);
 
         if ($form->form_type === PrescriptionForm::TYPE_OCULAR_MOTILITY) {
             Audit::write(

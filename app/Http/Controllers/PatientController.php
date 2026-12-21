@@ -228,11 +228,12 @@ class PatientController extends Controller
         $payload = PatientTabs::load($tab, $patient->id);
 
         // Saved forms are bucketed under the visit date they were prescribed
-        // for. They are clinical records: only OWNER and doctors load them;
-        // RECEPTION gets the allergy banner and no form data at all. Ocular
+        // for. Printable PDF forms (eye card, prescription paper, sick leave)
+        // are viewable/printable by OWNER, doctors and RECEPTION. Ocular
         // motility stays on the clinical visit page and is never printed.
+        $canSeePrintableForms = $canAccessClinical || $request->user()->role === Roles::RECEPTION;
         $savedForms = collect();
-        if ($canAccessClinical) {
+        if ($canSeePrintableForms) {
             $savedForms = PrescriptionForm::with('visit')
                 ->where('patient_id', $patient->id)
                 ->where('form_type', '!=', PrescriptionForm::TYPE_OCULAR_MOTILITY)
@@ -266,6 +267,7 @@ class PatientController extends Controller
             'sickLeaveEnabled' => $sickLeaveEnabled,
             'allergyBanner' => $allergyBanner,
             'canAccessClinical' => $canAccessClinical,
+            'canSeePrintableForms' => $canSeePrintableForms,
             'savedForms' => $savedForms,
         ]);
     }

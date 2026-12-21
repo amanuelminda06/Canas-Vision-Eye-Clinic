@@ -628,6 +628,7 @@ final class PrescriptionForms
 
         // Clinic logo at the left of the panel (skipped silently if the
         // asset is unavailable — a missing logo must never block printing).
+        $textX = self::left() + 8.0;
         $logoPath = $this->logoPath();
         if (is_file($logoPath)) {
             try {
@@ -635,13 +636,13 @@ final class PrescriptionForms
                 $size = $w->imageSize($logo);
                 $logoH = 46.0;
                 $logoW = $logoH * $size['width'] / max(1, $size['height']);
-                $w->drawImage($logo, self::left() + 8.0, $panelBottom + 4.0, $logoW, $logoH);
+                $logoX = self::left() + 8.0;
+                $w->drawImage($logo, $logoX, $panelBottom + 4.0, $logoW, $logoH);
+                $textX = $logoX + $logoW + 16.0;
             } catch (\Throwable) {
-                // Fall through without a logo.
+                $textX = self::left() + 8.0;
             }
         }
-
-        $textX = self::left() + 92.0;
         $w->writeMixedTextAt(
             (string) ($d['clinicNameAm'] ?? ''),
             $textX,

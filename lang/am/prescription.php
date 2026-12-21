@@ -4,7 +4,7 @@
 
 return [
     'clinicNameEn' => 'Canas Vision Eye Clinic',
-    'clinicNameAm' => 'ካናስ የዓይን ህክምና ክሊኒክ',
+    'clinicNameAm' => 'ካናስ ቪዥን የዓይን ህክምና ክሊኒክ',
     'formGenerated' => 'የመዝገቡ ፍሬዝን ተፈጥሯል።',
     'title' => 'የመዝገብ ፍሬዎች',
     'eyeCard' => 'የዓይን መዝገብ ክርት',

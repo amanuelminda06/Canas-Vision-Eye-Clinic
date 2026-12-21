@@ -207,10 +207,10 @@
             </div>
 
             <div class="space-y-5">
-                {{-- Saved forms are clinical records. OWNER and doctors may
-                     view/print them; only the prescriber doctor sees Edit.
-                     RECEPTION never receives this section. --}}
-                @if ($canAccessClinical)
+                {{-- Printable saved forms (eye card, prescription paper, sick leave).
+                     OWNER and doctors may view/print them; only the prescriber
+                     doctor sees Edit. RECEPTION may view/print printable PDFs. --}}
+                @if ($canSeePrintableForms)
                     <div class="card space-y-3 p-4">
                         <h2 class="text-sm font-semibold text-slate-800">{{ __('prescription.printableForms') }}</h2>
                         @if ($savedForms->isEmpty())

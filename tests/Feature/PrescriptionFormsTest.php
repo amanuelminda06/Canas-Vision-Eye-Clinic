@@ -704,7 +704,7 @@ class PrescriptionFormsTest extends TestCase
     // View / print saved forms
     // ------------------------------------------------------------------
 
-    public function test_the_owner_and_doctors_can_view_and_print_a_saved_form_but_reception_cannot(): void
+    public function test_the_owner_doctors_and_reception_can_view_and_print_printable_pdf_forms(): void
     {
         $author = $this->doctor();
         $other = $this->doctor();
@@ -721,15 +721,35 @@ class PrescriptionFormsTest extends TestCase
         $form = PrescriptionForm::sole();
         $showUrl = route('prescriptions.show', ['patient' => $patient->id, 'prescription' => $form->id]);
 
-        $this->actingAs($reception)->get($showUrl)->assertForbidden();
-        $this->actingAs($reception)->get($showUrl.'?print=1')->assertForbidden();
+        $this->actingAs($reception)->get($showUrl)->assertOk()->assertHeader('Content-Type', 'application/pdf');
+        $this->actingAs($reception)->get($showUrl.'?print=1')->assertOk()->assertHeader('Content-Type', 'application/pdf');
         $this->actingAs($owner)->get($showUrl)->assertOk()->assertHeader('Content-Type', 'application/pdf');
         $this->actingAs($owner)->get($showUrl.'?print=1')->assertOk()->assertHeader('Content-Type', 'application/pdf');
         $this->actingAs($other['user'])->get($showUrl)->assertOk();
         $this->actingAs($author['user'])->get($showUrl)->assertOk();
 
-        $this->assertSame(3, AuditLog::where('action', 'PRESCRIPTION_FORM_VIEWED')->count());
-        $this->assertSame(1, AuditLog::where('action', 'PRESCRIPTION_FORM_PRINTED')->count());
+        $this->assertSame(4, AuditLog::where('action', 'PRESCRIPTION_FORM_VIEWED')->count());
+        $this->assertSame(2, AuditLog::where('action', 'PRESCRIPTION_FORM_PRINTED')->count());
+    }
+
+    public function test_reception_cannot_view_ocular_motility_form(): void
+    {
+        $author = $this->doctor();
+        $reception = $this->createUser(['role' => Roles::RECEPTION]);
+        $patient = $this->createPatient();
+        $visit = $this->visitFor($patient);
+
+        $this->actingAs($author['user'])
+            ->post($this->storeUrl($patient, PrescriptionForm::TYPE_OCULAR_MOTILITY), [
+                'visit' => $visit->id,
+                'date' => '2026-12-10',
+            ]);
+
+        $form = PrescriptionForm::sole();
+
+        $this->actingAs($reception)
+            ->get(route('prescriptions.show', ['patient' => $patient->id, 'prescription' => $form->id]))
+            ->assertForbidden();
     }
 
     public function test_plain_staff_cannot_view_a_saved_form(): void
@@ -809,11 +829,17 @@ class PrescriptionFormsTest extends TestCase
                 'prescription' => $form->id,
             ]));
 
-            $this->actingAs($reception)
+            // Reception can view/print printable PDF forms from the patient
+            // record, but never sees edit controls.
+            $receptionResponse = $this->actingAs($reception)
                 ->get("/patients/{$patient->id}")
                 ->assertOk()
-                ->assertDontSee(__('prescription.printableForms'))
-                ->assertDontSee($showUrl);
+                ->assertSee(__('prescription.printableForms'))
+                ->assertSee($showUrl);
+            $receptionResponse->assertDontSee(route('prescriptions.edit', [
+                'patient' => $patient->id,
+                'prescription' => $form->id,
+            ]));
         }
     }
 
