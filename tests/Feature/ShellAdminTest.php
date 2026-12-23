@@ -31,7 +31,7 @@ class ShellAdminTest extends TestCase
             $user = $this->createUser(['role' => $role]);
 
             foreach (['/users', '/users/new', '/staff', '/staff/new', '/settings', '/audit', '/dashboard/daily'] as $path) {
-                $this->actingAs($user)->get($path)->assertRedirect('/403');
+                $this->actingAs($user)->get($path)->assertForbidden();
             }
 
             $this->actingAs($user->fresh())->post('/users', [])->assertForbidden();

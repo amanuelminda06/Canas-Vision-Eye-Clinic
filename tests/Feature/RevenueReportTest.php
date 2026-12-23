@@ -156,6 +156,6 @@ class RevenueReportTest extends TestCase
     {
         $reception = $this->createUser(['role' => Roles::RECEPTION]);
 
-        $this->actingAs($reception)->get('/revenue')->assertRedirect('/403');
+        $this->actingAs($reception)->get('/revenue')->assertForbidden();
     }
 }

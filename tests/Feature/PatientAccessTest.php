@@ -62,7 +62,7 @@ class PatientAccessTest extends TestCase
     {
         $this->actingAs($this->createUser(['role' => 'STAFF']))
             ->get('/patients')
-            ->assertRedirect('/403');
+            ->assertForbidden();
     }
 
     public function test_staff_is_hard_blocked_from_every_patient_mutation(): void
@@ -122,7 +122,7 @@ class PatientAccessTest extends TestCase
 
         $this->actingAs($this->createUser(['role' => 'STAFF']))
             ->get("/patients/{$patient->id}/edit")
-            ->assertRedirect('/403');
+            ->assertForbidden();
     }
 
     public function test_the_list_only_ever_shows_patient_side_data(): void

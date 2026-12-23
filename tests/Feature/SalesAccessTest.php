@@ -55,20 +55,20 @@ class SalesAccessTest extends TestCase
         $this->actingAs($reception->fresh())->get('/sales/new')->assertOk();
 
         // Wrong role on a GET → redirect to /403 (not a hard 403).
-        $this->actingAs($reception->fresh())->get('/revenue')->assertRedirect('/403');
-        $this->actingAs($reception->fresh())->get('/dashboard/services')->assertRedirect('/403');
-        $this->actingAs($reception->fresh())->get('/sales/voids')->assertRedirect('/403');
+        $this->actingAs($reception->fresh())->get('/revenue')->assertForbidden();
+        $this->actingAs($reception->fresh())->get('/dashboard/services')->assertForbidden();
+        $this->actingAs($reception->fresh())->get('/sales/voids')->assertForbidden();
     }
 
     public function test_staff_is_blocked_from_every_money_surface(): void
     {
         $staff = $this->createUser(['role' => Roles::STAFF]);
 
-        $this->actingAs($staff)->get('/sales')->assertRedirect('/403');
-        $this->actingAs($staff->fresh())->get('/sales/new')->assertRedirect('/403');
-        $this->actingAs($staff->fresh())->get('/revenue')->assertRedirect('/403');
-        $this->actingAs($staff->fresh())->get('/dashboard/services')->assertRedirect('/403');
-        $this->actingAs($staff->fresh())->get('/sales/voids')->assertRedirect('/403');
+        $this->actingAs($staff)->get('/sales')->assertForbidden();
+        $this->actingAs($staff->fresh())->get('/sales/new')->assertForbidden();
+        $this->actingAs($staff->fresh())->get('/revenue')->assertForbidden();
+        $this->actingAs($staff->fresh())->get('/dashboard/services')->assertForbidden();
+        $this->actingAs($staff->fresh())->get('/sales/voids')->assertForbidden();
     }
 
     public function test_staff_mutations_are_a_hard_403(): void

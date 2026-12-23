@@ -48,8 +48,13 @@ final class PrescriptionFormValidation
     /** The lens options, in the printed card's three-column order. */
     public const LENS_OPTIONS = [
         'Photochromic', 'Reading Only', 'Bifocal', 'Glare Free',
-        'Plastic', 'Progressive', 'Blue Block Lens', 'Hi-Index',
+        'Plastic', 'Progressive', 'Blue Cut', 'Hi-Index',
         'Separate', 'Scratch Resistant', 'Polarized', 'Full Time Wear',
+    ];
+
+    /** @var list<string> */
+    private const LEGACY_LENS_OPTIONS = [
+        'Blue Block Lens',
     ];
 
     /**
@@ -156,7 +161,13 @@ final class PrescriptionFormValidation
         $options = [];
         if (is_array($selected)) {
             foreach ($selected as $option) {
-                if (is_string($option) && in_array($option, self::LENS_OPTIONS, true)) {
+                if (! is_string($option)) {
+                    continue;
+                }
+                if ($option === 'Blue Block Lens') {
+                    $option = 'Blue Cut';
+                }
+                if (in_array($option, self::LENS_OPTIONS, true)) {
                     $options[] = $option;
                 }
             }

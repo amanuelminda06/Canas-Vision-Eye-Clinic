@@ -260,7 +260,7 @@ class PublicSiteTest extends TestCase
         $reception = $this->createUser(['role' => Roles::RECEPTION]);
         $owner = $this->createUser(['role' => Roles::OWNER]);
 
-        $this->actingAs($reception)->get('/dashboard/content')->assertRedirect('/403');
+        $this->actingAs($reception)->get('/dashboard/content')->assertForbidden();
         $this->actingAs($reception->fresh())->post('/dashboard/content', [])->assertForbidden();
 
         $this->actingAs($owner)->get('/dashboard/content')->assertOk();
@@ -418,7 +418,7 @@ class PublicSiteTest extends TestCase
             'created_by' => 'public-website',
         ]);
 
-        $this->actingAs($reception)->get('/dashboard/feedback')->assertRedirect('/403');
+        $this->actingAs($reception)->get('/dashboard/feedback')->assertForbidden();
         $this->actingAs($reception->fresh())->post("/dashboard/feedback/{$feedback->id}/toggle", ['showOnWebsite' => 'true'])->assertForbidden();
 
         $this->actingAs($owner)->get('/dashboard/feedback')->assertOk();

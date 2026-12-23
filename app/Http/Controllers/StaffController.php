@@ -80,7 +80,7 @@ class StaffController extends Controller
     public function create(): Response
     {
         if (auth()->user()->role !== Roles::OWNER) {
-            return redirect('/403');
+            abort(403, 'This action is not allowed for your role.');
         }
 
         return response()->view('staff.form', [
@@ -140,7 +140,7 @@ class StaffController extends Controller
         $ownRecord = $actor->staff_id !== null && (string) $actor->staff_id === (string) $id;
         $allowed = $actor->role === Roles::OWNER || $ownRecord;
         if (! $allowed) {
-            return redirect('/403');
+            abort(403, 'This action is not allowed for your role.');
         }
 
         $staff = Staff::find($id);

@@ -208,7 +208,7 @@ class PatientImportFlowTest extends TestCase
     {
         $staff = $this->createUser(['role' => 'STAFF']);
 
-        $this->actingAs($staff)->get('/patients/import')->assertRedirect('/403');
+        $this->actingAs($staff)->get('/patients/import')->assertForbidden();
         $this->actingAs($staff)->post('/patients/import')->assertForbidden();
     }
 }

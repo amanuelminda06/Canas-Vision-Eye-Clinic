@@ -51,7 +51,7 @@ class HrAccessTest extends TestCase
 
         $this->actingAs($owner)->get('/leave/calendar')->assertOk();
         $this->actingAs($reception->fresh())->get('/leave/calendar')->assertOk();
-        $this->actingAs($staff->fresh())->get('/leave/calendar')->assertRedirect('/403');
+        $this->actingAs($staff->fresh())->get('/leave/calendar')->assertForbidden();
     }
 
     public function test_the_inbox_is_owner_only(): void
@@ -61,8 +61,8 @@ class HrAccessTest extends TestCase
         $staff = $this->createUser(['role' => Roles::STAFF]);
 
         $this->actingAs($owner)->get('/leave/inbox')->assertOk();
-        $this->actingAs($reception->fresh())->get('/leave/inbox')->assertRedirect('/403');
-        $this->actingAs($staff->fresh())->get('/leave/inbox')->assertRedirect('/403');
+        $this->actingAs($reception->fresh())->get('/leave/inbox')->assertForbidden();
+        $this->actingAs($staff->fresh())->get('/leave/inbox')->assertForbidden();
     }
 
     public function test_only_the_owner_can_mutate_shifts(): void

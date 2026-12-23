@@ -47,11 +47,11 @@ class AppointmentAccessTest extends TestCase
     {
         $staff = $this->createUser(['role' => Roles::STAFF]);
 
-        $this->actingAs($staff)->get('/appointments')->assertRedirect('/403');
-        $this->actingAs($staff->fresh())->get('/appointments/new')->assertRedirect('/403');
-        $this->actingAs($staff->fresh())->get('/appointments/export')->assertRedirect('/403');
-        $this->actingAs($staff->fresh())->get('/follow-ups')->assertRedirect('/403');
-        $this->actingAs($staff->fresh())->get('/follow-ups/new')->assertRedirect('/403');
+        $this->actingAs($staff)->get('/appointments')->assertForbidden();
+        $this->actingAs($staff->fresh())->get('/appointments/new')->assertForbidden();
+        $this->actingAs($staff->fresh())->get('/appointments/export')->assertForbidden();
+        $this->actingAs($staff->fresh())->get('/follow-ups')->assertForbidden();
+        $this->actingAs($staff->fresh())->get('/follow-ups/new')->assertForbidden();
     }
 
     public function test_staff_mutations_are_a_hard_403(): void

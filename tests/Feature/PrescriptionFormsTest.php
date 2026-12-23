@@ -301,7 +301,7 @@ class PrescriptionFormsTest extends TestCase
         foreach ([$reception, $plainStaff] as $user) {
             $this->actingAs($user)
                 ->get($this->createUrl($patient, PrescriptionForm::TYPE_PRESCRIPTION_PAPER))
-                ->assertRedirect('/403');
+                ->assertForbidden();
             $this->actingAs($user)
                 ->post($this->storeUrl($patient, PrescriptionForm::TYPE_PRESCRIPTION_PAPER), $this->paperPayload())
                 ->assertForbidden();

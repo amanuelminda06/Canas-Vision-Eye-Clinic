@@ -40,7 +40,9 @@
                 @if ($canSendCampaigns)
                     <a href="{{ route('messages.campaigns.new') }}" class="btn-primary">{{ __('messages.newMessageLink') }}</a>
                 @endif
-                @include('partials.export-links', ['base' => route('messages.export'), 'query' => ''])
+                @if ($canEditTemplates)
+                    @include('partials.export-links', ['base' => route('messages.export'), 'query' => ''])
+                @endif
                 <a href="{{ route('messages.library') }}" class="btn-secondary">{{ __('messages.libraryLink') }}</a>
                 <a href="{{ route('messages.drafts') }}" class="btn-secondary">{{ __('messages.draftsLink') }}</a>
                 @if ($canEditTemplates)

@@ -72,7 +72,7 @@ class RequestQueueTest extends TestCase
     public function test_staff_is_blocked_from_the_queue(): void
     {
         $this->actingAs($this->createUser(['role' => Roles::STAFF]))
-            ->get('/requests')->assertRedirect('/403');
+            ->get('/requests')->assertForbidden();
     }
 
     public function test_a_signed_out_visitor_is_redirected_to_the_login(): void

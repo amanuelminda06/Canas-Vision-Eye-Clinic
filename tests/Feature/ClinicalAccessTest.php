@@ -74,8 +74,8 @@ class ClinicalAccessTest extends TestCase
         $patient = $this->createPatient();
         $staff = $this->createUser(['role' => Roles::STAFF]);
 
-        $this->actingAs($staff)->get('/clinical')->assertRedirect('/403');
-        $this->actingAs($staff)->get("/patients/{$patient->id}/clinical")->assertRedirect('/403');
+        $this->actingAs($staff)->get('/clinical')->assertForbidden();
+        $this->actingAs($staff)->get("/patients/{$patient->id}/clinical")->assertForbidden();
         $this->actingAs($staff)
             ->post("/patients/{$patient->id}/clinical/profile", ['allergies' => 'Penicillin'])
             ->assertForbidden();
@@ -86,8 +86,8 @@ class ClinicalAccessTest extends TestCase
         $patient = $this->createPatient();
         $reception = $this->createUser(['role' => Roles::RECEPTION]);
 
-        $this->actingAs($reception)->get('/clinical')->assertRedirect('/403');
-        $this->actingAs($reception)->get("/patients/{$patient->id}/clinical")->assertRedirect('/403');
+        $this->actingAs($reception)->get('/clinical')->assertForbidden();
+        $this->actingAs($reception)->get("/patients/{$patient->id}/clinical")->assertForbidden();
         $this->actingAs($reception)
             ->post("/patients/{$patient->id}/clinical/visits", ['visitDate' => '2026-12-02'])
             ->assertForbidden();

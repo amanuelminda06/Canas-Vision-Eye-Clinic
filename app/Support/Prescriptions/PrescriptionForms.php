@@ -32,26 +32,26 @@ final class PrescriptionForms
     /** Quiet page margin — the printed forms sit inside a wide white frame. */
     private const M = 46.0;
 
-    /** Label tone (mid gray) and form-rule tone. */
-    private const LABEL_GRAY = 0.40;
+    /** Label tone and form-rule tone (black for B/W printing). */
+    private const LABEL_GRAY = 0.0;
 
-    private const FIELD_RULE = 0.62;
+    private const FIELD_RULE = 0.0;
 
-    private const GRID = 0.62;
+    private const GRID = 0.0;
 
     /** Header band fill behind table headings. */
-    private const BAND = 0.945;
+    private const BAND = 0.88;
 
-    /** Brand ramp, mirroring --color-brand-* in resources/css/app.css. */
-    private const BRAND_50 = [0.937, 0.965, 1.0];
+    /** Print-safe grayscale ramp (kept as brand slots for layout consistency). */
+    private const BRAND_50 = [1.0, 1.0, 1.0];
 
-    private const BRAND_500 = [0.122, 0.486, 0.976];
+    private const BRAND_500 = [0.2, 0.2, 0.2];
 
-    private const BRAND_600 = [0.0, 0.4, 0.973];
+    private const BRAND_600 = [0.0, 0.0, 0.0];
 
-    private const BRAND_800 = [0.039, 0.227, 0.58];
+    private const BRAND_800 = [0.15, 0.15, 0.15];
 
-    private const BRAND_950 = [0.024, 0.102, 0.278];
+    private const BRAND_950 = [0.0, 0.0, 0.0];
 
     /** Used when the clinic_address setting is blank (the public-site address). */
     private const FALLBACK_ADDRESS = 'Kality Maseltegna Delta Building, 7th floor, Addis Ababa, Ethiopia';
@@ -65,7 +65,7 @@ final class PrescriptionForms
     public const LENS_OPTIONS = [
         ['Photochromic', 'Plastic', 'Separate'],
         ['Reading Only', 'Progressive', 'Scratch Resistant'],
-        ['Bifocal', 'Blue Block Lens', 'Polarized'],
+        ['Bifocal', 'Blue Cut', 'Polarized'],
         ['Glare Free', 'Hi-Index', 'Full Time Wear'],
     ];
 
@@ -132,8 +132,9 @@ final class PrescriptionForms
         foreach (self::LENS_OPTIONS as $rowIndex => $row) {
             $rowY = $y - $rowIndex * $pitch;
             foreach ($row as $columnIndex => $label) {
-                $checked = in_array($label, $selectedLenses, true);
-                $w->checkbox($columnX[$columnIndex], $rowY - 1.0, $box, $checked, 0.55, 0.35);
+                $checked = in_array($label, $selectedLenses, true)
+                    || ($label === 'Blue Cut' && in_array('Blue Block Lens', $selectedLenses, true));
+                $w->checkbox($columnX[$columnIndex], $rowY - 1.0, $box, $checked, 0.8, 0.0);
                 $w->writeTextAt($label, $columnX[$columnIndex] + 14.0, $rowY + 1.6, 8.6, 'F1');
             }
         }
@@ -170,7 +171,7 @@ final class PrescriptionForms
         $w->fillRect($x, $top - $groupH - $headH, $width, $headH, self::BAND);
 
         // Outer frame and horizontal rules.
-        $w->rect($x, $bottom, $width, $height, 0.8, 0.25);
+        $w->rect($x, $bottom, $width, $height, 0.8, 0.0);
         $edge = $top - $groupH;
         $w->line($x, $edge, $x + $width, $edge, 0.7, self::GRID);
         $edge -= $headH;
@@ -181,7 +182,7 @@ final class PrescriptionForms
         // Verticals: label column, the group divide, then each measure column.
         $w->line($x + $labelW, $top, $x + $labelW, $bottom, 0.7, self::GRID);
         $groupX = $x + $labelW + 5 * $colW;
-        $w->line($groupX, $top, $groupX, $bottom, 0.8, 0.25);
+        $w->line($groupX, $top, $groupX, $bottom, 0.8, 0.0);
         for ($i = 1; $i < 10; $i++) {
             if ($i === 5) {
                 continue;
@@ -246,7 +247,7 @@ final class PrescriptionForms
         // Title with a short accent rule.
         $w->writeTrackedTextAt('PRESCRIPTION PAPER', self::cx(), $y, 14.5, 2.4, 'F3', 'center');
         $y -= 7.0;
-        $this->rule($w, self::cx() - 86.0, $y, self::cx() + 86.0, 0.9, 0.2);
+        $this->rule($w, self::cx() - 86.0, $y, self::cx() + 86.0, 1.0, 0.0);
         $y -= 32.0;
 
         // Identity.
@@ -334,7 +335,7 @@ final class PrescriptionForms
         // Title with a short accent rule, as on the other two forms.
         $w->writeTrackedTextAt('MEDICAL CERTIFICATE', self::cx(), $y, 15.0, 2.6, 'F3', 'center');
         $y -= 7.0;
-        $this->rule($w, self::cx() - 116.0, $y, self::cx() + 116.0, 0.9, 0.2);
+        $this->rule($w, self::cx() - 116.0, $y, self::cx() + 116.0, 1.0, 0.0);
         $y -= 15.0;
         $w->writeTrackedTextAt('SICK LEAVE / LEAVE OF ABSENCE', self::cx(), $y, 7.8, 1.5, 'F1', 'center', self::LABEL_GRAY);
         $y -= 28.0;
@@ -374,7 +375,7 @@ final class PrescriptionForms
         // Clinic stamp box, bottom right.
         $stampX = self::right() - 150.0;
         $w->rect($stampX, 96.0, 150.0, 110.0, 0.5, 0.60);
-        $w->writeTrackedTextAt('CLINIC STAMP', $stampX + 75.0, 103.0, 6.2, 0.9, 'F1', 'center', 0.55);
+        $w->writeTrackedTextAt('CLINIC STAMP', $stampX + 75.0, 103.0, 6.2, 0.9, 'F1', 'center', 0.0);
 
         $this->footer($w, $d);
 
@@ -496,9 +497,9 @@ final class PrescriptionForms
         $w->writeTrackedTextAt('AMOUNT', $xAmount + $amountW / 2.0, $top - $headerH - 10.4, 6.4, 0.6, 'F1', 'center', self::LABEL_GRAY);
 
         // Frame + rows.
-        $w->rect($xLeft, $bottom, $width, $top - $bottom, 0.8, 0.25);
+        $w->rect($xLeft, $bottom, $width, $top - $bottom, 0.8, 0.0);
         $w->line($xLeft, $top - $headerH, $xRight, $top - $headerH, 0.7, self::GRID);
-        $w->line($xPrice, $top - $headerH, $xPrice, $bottom, 0.7, 0.25);
+        $w->line($xPrice, $top - $headerH, $xPrice, $bottom, 0.7, 0.0);
         $w->line($xPrice, $top - $headerH - $amountHeadH, $xRight, $top - $headerH - $amountHeadH, 0.4, self::GRID);
         $w->line($xAmount, $top - $headerH, $xAmount, $bodyBottom, 0.5, self::GRID);
         $w->line($xLeft, $bodyBottom, $xRight, $bodyBottom, 0.7, self::GRID);
@@ -682,7 +683,7 @@ final class PrescriptionForms
         $w->writeMixedTextAt($this->clinicAddress($d), self::right(), $y, 7.8, 'F1', 'right');
 
         $y -= 8.0;
-        $w->line(self::left(), $y, self::right(), $y, 0.35, 0.62);
+        $w->line(self::left(), $y, self::right(), $y, 0.5, 0.0);
 
         return $y - 24.0;
     }
@@ -784,7 +785,7 @@ final class PrescriptionForms
         return $address !== '' ? $address : self::FALLBACK_ADDRESS;
     }
 
-    /** A designed field: tiny letterspaced label, value, hairline rule. */
+    /** A designed field: tiny letterspaced label, value, boxed for B/W printing. */
     private function field(
         PdfWriter $w,
         float $x,
@@ -798,9 +799,11 @@ final class PrescriptionForms
 
         $labelW = $w->trackedWidth(mb_strtoupper($label), 6.8, self::LABEL_TRACK);
         $fieldX = $x + $labelW + 10.0;
-        $ruleEnd = $suffix === '' ? $x + $width : $x + $width - 22.0;
+        $fieldEnd = $suffix === '' ? $x + $width : $x + $width - 22.0;
+        $boxH = 14.0;
+        $boxBottom = $y - 4.5;
 
-        $this->rule($w, $fieldX, $y - 3.0, $ruleEnd, 0.5, self::FIELD_RULE);
+        $w->rect($fieldX, $boxBottom, $fieldEnd - $fieldX, $boxH, 0.7, 0.0);
 
         if ($value !== '') {
             $w->writeTextAt($value, $fieldX + 3.0, $y + 0.4, 8.8, 'F1');
@@ -840,7 +843,7 @@ final class PrescriptionForms
                 $checked = is_array($item) ? (bool) ($item[1] ?? false) : false;
                 $bx = $x + $columnIndex * $columnGap;
                 $by = $y - $rowIndex * $rowGap;
-                $w->checkbox($bx, $by - 1.0, $box, $checked, 0.55, 0.35);
+                $w->checkbox($bx, $by - 1.0, $box, $checked, 0.8, 0.0);
                 $w->writeTextAt($text, $bx + $box + 5.0, $by + 1.6, 8.2, 'F1');
             }
         }
@@ -883,22 +886,22 @@ final class PrescriptionForms
         for ($deg = 180; $deg >= 0; $deg--) {
             $arc[] = self::polar($cx, $baseY, $r, $deg);
         }
-        $w->polyline($arc, 0.7, 0.2);
+        $w->polyline($arc, 0.8, 0.0);
 
         // Hub arc and the baseline either side of it.
         $hubArc = [];
         for ($deg = 180; $deg >= 0; $deg -= 3) {
             $hubArc[] = self::polar($cx, $baseY, $hub, $deg);
         }
-        $w->polyline($hubArc, 0.5, 0.55);
-        $w->line($cx - $r - 3.0, $baseY, $cx - $hub, $baseY, 0.7, 0.2);
-        $w->line($cx + $hub, $baseY, $cx + $r + 3.0, $baseY, 0.7, 0.2);
+        $w->polyline($hubArc, 0.5, 0.0);
+        $w->line($cx - $r - 3.0, $baseY, $cx - $hub, $baseY, 0.7, 0.0);
+        $w->line($cx + $hub, $baseY, $cx + $r + 3.0, $baseY, 0.7, 0.0);
 
         // Fan lines every 10 degrees, from the hub out to the number ring.
         for ($deg = 0; $deg <= 180; $deg += 10) {
             [$ix, $iy] = self::polar($cx, $baseY, $hub, $deg);
             [$ox, $oy] = self::polar($cx, $baseY, $r - 26.0, $deg);
-            $w->line($ix, $iy, $ox, $oy, 0.4, 0.45);
+            $w->line($ix, $iy, $ox, $oy, 0.4, 0.0);
         }
 
         // Tick band just inside the arc.
@@ -906,7 +909,7 @@ final class PrescriptionForms
             $length = $deg % 10 === 0 ? 6.0 : ($deg % 5 === 0 ? 3.8 : 2.2);
             [$ax, $ay] = self::polar($cx, $baseY, $r, $deg);
             [$bx, $by] = self::polar($cx, $baseY, $r - $length, $deg);
-            $w->line($ax, $ay, $bx, $by, $deg % 10 === 0 ? 0.45 : 0.3, 0.35);
+            $w->line($ax, $ay, $bx, $by, $deg % 10 === 0 ? 0.45 : 0.3, 0.0);
         }
 
         // Numbers every 10 degrees, upright so they stay crisp at print size.

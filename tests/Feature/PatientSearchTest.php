@@ -169,7 +169,7 @@ class PatientSearchTest extends TestCase
         // matching every other page gate — the endpoint never renders data.
         $this->actingAs($this->createUser(['role' => 'STAFF']))
             ->getJson('/api/search?q=Almaz')
-            ->assertRedirect('/403');
+            ->assertForbidden();
     }
 
     public function test_the_query_is_trimmed(): void

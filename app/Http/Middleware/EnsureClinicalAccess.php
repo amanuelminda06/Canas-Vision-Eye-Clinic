@@ -13,8 +13,8 @@ use Symfony\Component\HttpFoundation\Response;
  * doctor (`Staff.is_doctor`). RECEPTION is deliberately excluded — it only
  * sees the allergy banner on the patient page.
  *
- * Matches EnsureRole's shape: a GET redirects to /403 (soft), a mutation gets a
- * hard 403. Hiding the clinical link is never the control.
+ * Wrong role → 403 forbidden ("not authorized"), for both reads and
+ * mutations. Hiding the clinical link is never the control.
  */
 class EnsureClinicalAccess
 {
@@ -27,10 +27,6 @@ class EnsureClinicalAccess
         }
 
         if (! $user->canAccessClinical()) {
-            if ($request->isMethod('GET')) {
-                return redirect('/403');
-            }
-
             abort(403, 'This action is not allowed for your role.');
         }
 

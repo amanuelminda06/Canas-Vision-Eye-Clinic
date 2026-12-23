@@ -56,7 +56,7 @@
             $x2 = $cx + $radius * cos($theta);
             $y2 = $cy - $radius * sin($theta);
             $ticks .= sprintf(
-                '<line x1="%.2f" y1="%.2f" x2="%.2f" y2="%.2f" stroke="#475569" stroke-width="%s"/>',
+                '<line x1="%.2f" y1="%.2f" x2="%.2f" y2="%.2f" stroke="#000000" stroke-width="%s"/>',
                 $x1, $y1, $x2, $y2, $deg % 10 === 0 ? '1.4' : '0.7',
             );
 
@@ -64,15 +64,15 @@
                 $tx = $cx + 70.0 * cos($theta);
                 $ty = $cy - 70.0 * sin($theta) + 3.0;
                 $numbers .= sprintf(
-                    '<text x="%.2f" y="%.2f" text-anchor="middle" font-size="7.5" fill="#334155">%d</text>',
+                    '<text x="%.2f" y="%.2f" text-anchor="middle" font-size="7.5" fill="#000000">%d</text>',
                     $tx, $ty, $deg,
                 );
             }
         }
 
         return '<svg viewBox="0 0 240 130" role="img" aria-label="'.e($label).'" class="mx-auto w-56 max-w-full">'
-            .'<path d="M 24 118 A 96 96 0 0 1 216 118" fill="none" stroke="#475569" stroke-width="1.6"/>'
-            .'<line x1="18" y1="118" x2="222" y2="118" stroke="#475569" stroke-width="1.6"/>'
+            .'<path d="M 24 118 A 96 96 0 0 1 216 118" fill="none" stroke="#000000" stroke-width="1.6"/>'
+            .'<line x1="18" y1="118" x2="222" y2="118" stroke="#000000" stroke-width="1.6"/>'
             .$ticks
             .$numbers
             .'</svg>';
@@ -329,8 +329,12 @@
                     <div class="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3">
                         @foreach ($lensRows as $lensRow)
                             @foreach ($lensRow as $lens)
+                                @php
+                                    $isChecked = in_array($lens, $selectedLenses, true)
+                                        || ($lens === 'Blue Cut' && in_array('Blue Block Lens', $selectedLenses, true));
+                                @endphp
                                 <label class="flex items-center gap-2 text-sm">
-                                    <input type="checkbox" name="lensOptions[]" value="{{ $lens }}" @checked(in_array($lens, $selectedLenses, true))>
+                                    <input type="checkbox" name="lensOptions[]" value="{{ $lens }}" @checked($isChecked)>
                                     <span>{{ $lens }}</span>
                                 </label>
                             @endforeach
@@ -785,7 +789,7 @@
                                                 <svg viewBox="0 0 150 150" width="150" height="150" class="block select-none" aria-label="{{ __('clinical.fundus') }} {{ $eyeLabel }}" role="img">
                                                     <circle cx="75" cy="75" r="62" fill="none" stroke="#334155" stroke-width="1.2"/>
                                                     {{-- central dot as drawn on the form --}}
-                                                    <circle cx="75" cy="75" r="2.5" fill="#334155"/>
+                                                    <circle cx="75" cy="75" r="2.5" fill="#000000"/>
                                                 </svg>
                                                 <div class="ocular-diagram-marks pointer-events-none absolute inset-0"></div>
                                                 <input type="hidden" name="{{ $diagramField }}" value="{{ $v($diagramField) }}">

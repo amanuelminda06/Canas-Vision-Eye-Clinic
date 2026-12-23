@@ -182,6 +182,6 @@ class PatientExportTest extends TestCase
 
         $this->actingAs($this->createUser(['role' => 'STAFF']))
             ->get('/patients/export')
-            ->assertRedirect('/403');
+            ->assertForbidden();
     }
 }

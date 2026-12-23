@@ -110,7 +110,7 @@ class AppointmentExportTest extends TestCase
     {
         $staff = $this->createUser(['role' => Roles::STAFF]);
 
-        $this->actingAs($staff)->get('/appointments/export?format=csv')->assertRedirect('/403');
+        $this->actingAs($staff)->get('/appointments/export?format=csv')->assertForbidden();
     }
 
     public function test_the_csv_body_parses_back_into_rows(): void

@@ -72,20 +72,20 @@ class MessagingTest extends TestCase
     {
         $staff = $this->createUser(['role' => Roles::STAFF]);
 
-        $this->actingAs($staff)->get('/messages')->assertRedirect('/403');
-        $this->actingAs($staff->fresh())->get('/messages/library')->assertRedirect('/403');
-        $this->actingAs($staff->fresh())->get('/messages/drafts')->assertRedirect('/403');
-        $this->actingAs($staff->fresh())->get('/messages/templates')->assertRedirect('/403');
-        $this->actingAs($staff->fresh())->get('/messages/campaigns')->assertRedirect('/403');
-        $this->actingAs($staff->fresh())->get('/messages/reports')->assertRedirect('/403');
+        $this->actingAs($staff)->get('/messages')->assertForbidden();
+        $this->actingAs($staff->fresh())->get('/messages/library')->assertForbidden();
+        $this->actingAs($staff->fresh())->get('/messages/drafts')->assertForbidden();
+        $this->actingAs($staff->fresh())->get('/messages/templates')->assertForbidden();
+        $this->actingAs($staff->fresh())->get('/messages/campaigns')->assertForbidden();
+        $this->actingAs($staff->fresh())->get('/messages/reports')->assertForbidden();
     }
 
     public function test_reception_cannot_edit_the_templates_or_read_the_reports(): void
     {
         $reception = $this->createUser(['role' => Roles::RECEPTION]);
 
-        $this->actingAs($reception)->get('/messages/templates')->assertRedirect('/403');
-        $this->actingAs($reception->fresh())->get('/messages/reports')->assertRedirect('/403');
+        $this->actingAs($reception)->get('/messages/templates')->assertForbidden();
+        $this->actingAs($reception->fresh())->get('/messages/reports')->assertForbidden();
         $this->actingAs($reception->fresh())->post('/messages/templates', [])->assertForbidden();
     }
 

@@ -138,7 +138,7 @@
         display: block;
         width: 100%;
         border-radius: 0.75rem;
-        border: 1px solid #d6d3d1;
+        border: 1px solid #000;
         background: #fff;
         padding: 0.55rem 0.75rem;
         font-size: 0.95rem;
@@ -346,6 +346,9 @@
     }
     body {
         background: #fff !important;
+        color: #000 !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
     }
     .card {
         border: none;
@@ -355,5 +358,63 @@
     .reveal {
         opacity: 1;
         transform: none;
+    }
+
+    /* B/W print: dark text and visible boxes. */
+    .label,
+    .input-field,
+    select,
+    textarea,
+    input,
+    th,
+    td,
+    p,
+    span,
+    div,
+    h1,
+    h2,
+    h3,
+    h4,
+    legend,
+    a {
+        color: #000 !important;
+    }
+
+    .input-field,
+    select,
+    textarea,
+    input[type='text'],
+    input[type='date'],
+    input[type='number'],
+    input[type='email'],
+    input[type='tel'] {
+        border: 1.5px solid #000 !important;
+        box-shadow: none !important;
+        background: #fff !important;
+    }
+
+    .border-slate-100,
+    .border-slate-200,
+    .border-slate-300 {
+        border-color: #000 !important;
+    }
+
+    [class*='divide-slate'] > :not([hidden]) ~ :not([hidden]) {
+        border-color: #000 !important;
+    }
+
+    .bg-slate-50 {
+        background: #fff !important;
+    }
+
+    svg text {
+        fill: #000 !important;
+    }
+
+    svg line,
+    svg path,
+    svg circle,
+    svg rect {
+        stroke: #000 !important;
     }
 }

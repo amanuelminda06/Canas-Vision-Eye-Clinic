@@ -182,7 +182,7 @@ class FollowUpTest extends TestCase
     {
         $staff = $this->createUser(['role' => Roles::STAFF]);
 
-        $this->actingAs($staff)->get('/follow-ups')->assertRedirect('/403');
+        $this->actingAs($staff)->get('/follow-ups')->assertForbidden();
         $this->actingAs($staff->fresh())->post('/follow-ups', [])->assertForbidden();
     }
 }

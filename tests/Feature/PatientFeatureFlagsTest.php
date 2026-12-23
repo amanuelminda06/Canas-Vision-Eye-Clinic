@@ -224,7 +224,7 @@ class PatientFeatureFlagsTest extends TestCase
 
         $this->actingAs($this->createUser(['role' => Roles::STAFF]))
             ->get("/uploads/{$key}")
-            ->assertRedirect('/403');
+            ->assertForbidden();
     }
 
     public function test_staff_can_not_capture_a_photo(): void

@@ -271,8 +271,8 @@
         "success": "Password changed."
     },
     "forbidden": {
-        "title": "403 — Not allowed",
-        "message": "Your account does not have access to this page."
+        "title": "Not authorized",
+        "message": "You are not authorized to access this page or perform this action."
     },
     "users": {
         "title": "Users",

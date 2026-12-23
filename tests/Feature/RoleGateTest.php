@@ -12,9 +12,9 @@ use Tests\TestCase;
 /**
  * Server-side role gate (EnsureRole, port of requireRole / requirePageRole).
  *
- * GET with the wrong role → soft redirect to /403; a mutation with the wrong
- * role → 403; no session → the secret login path. The forced-password-change
- * check runs BEFORE the role check (spec ordering).
+ * Wrong role → 403 forbidden (both GET and mutation); no session → the secret
+ * login path. The forced-password-change check runs BEFORE the role check
+ * (spec ordering).
  *
  * The app only exposes role-gated routes in later slices, so this test
  * registers throwaway probe routes that use the real middleware stack.
@@ -56,11 +56,11 @@ class RoleGateTest extends TestCase
             ->assertSee('owner-ok');
     }
 
-    public function test_a_wrong_role_on_a_get_gets_a_soft_403_redirect(): void
+    public function test_a_wrong_role_on_a_get_gets_a_403(): void
     {
         $this->actingAs($this->createUser(['role' => 'STAFF']))
             ->get('/__probe/owner')
-            ->assertRedirect('/403');
+            ->assertForbidden();
     }
 
     public function test_a_wrong_role_on_a_mutation_is_a_hard_403(): void
@@ -83,7 +83,7 @@ class RoleGateTest extends TestCase
     {
         $this->actingAs($this->createUser(['role' => 'STAFF']))
             ->get('/__probe/frontdesk')
-            ->assertRedirect('/403');
+            ->assertForbidden();
     }
 
     public function test_the_forced_password_change_check_runs_before_the_role_check(): void

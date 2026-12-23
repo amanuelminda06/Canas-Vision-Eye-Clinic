@@ -11,8 +11,8 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * Server-side role gate (legacy requirePageRole).
  *
- * GET with wrong role  → redirect to /403 (soft, leaks nothing).
- * Mutation with wrong role → 403 forbidden.
+ * Wrong role → 403 forbidden ("not authorized"), for both reads and
+ * mutations. Hiding the UI is never the control.
  *
  * Password-change enforcement runs BEFORE this (see EnsurePasswordChanged),
  * matching legacy PASSWORD_CHANGE_REQUIRED-before-FORBIDDEN ordering.
@@ -30,10 +30,6 @@ class EnsureRole
         $role = $user->role;
 
         if ($allowed !== [] && ! in_array($role, $allowed, true)) {
-            if ($request->isMethod('GET')) {
-                return redirect('/403');
-            }
-
             abort(403, 'This action is not allowed for your role.');
         }
 

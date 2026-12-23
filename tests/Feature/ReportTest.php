@@ -41,7 +41,7 @@ class ReportTest extends TestCase
         foreach ([Roles::RECEPTION, Roles::STAFF] as $role) {
             $this->actingAs($this->createUser(['role' => $role]))
                 ->get('/dashboard/reports')
-                ->assertRedirect('/403');
+                ->assertForbidden();
         }
     }
 
