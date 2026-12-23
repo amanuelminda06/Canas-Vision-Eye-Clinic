@@ -291,10 +291,12 @@ class PrescriptionFormsTest extends TestCase
     public function test_only_a_doctor_can_open_or_save_a_form(): void
     {
         $patient = $this->createPatient();
-        $visit = $this->visitFor($patient);
+        $this->visitFor($patient);
         $reception = $this->createUser(['role' => Roles::RECEPTION]);
         $plainStaff = $this->createUser(['role' => Roles::STAFF]);
         $owner = $this->createUser(['role' => Roles::OWNER]);
+        $ownerDoctor = $this->doctor();
+        $ownerDoctor['user']->forceFill(['role' => Roles::OWNER])->save();
         $doctor = $this->doctor();
 
         // The clinical middleware turns these roles away before the controller.
@@ -307,13 +309,17 @@ class PrescriptionFormsTest extends TestCase
                 ->assertForbidden();
         }
 
-        // The OWNER may read clinical records, but prescribing is doctor-only.
+        // The OWNER has full doctor access.
         $this->actingAs($owner)
             ->get($this->createUrl($patient, PrescriptionForm::TYPE_PRESCRIPTION_PAPER))
-            ->assertForbidden();
+            ->assertOk();
         $this->actingAs($owner)
             ->post($this->storeUrl($patient, PrescriptionForm::TYPE_PRESCRIPTION_PAPER), $this->paperPayload())
-            ->assertForbidden();
+            ->assertForbidden(); // no linked staff/signature
+
+        $this->actingAs($ownerDoctor['user'])
+            ->get($this->createUrl($patient, PrescriptionForm::TYPE_PRESCRIPTION_PAPER))
+            ->assertOk();
 
         $this->actingAs($doctor['user'])
             ->get($this->createUrl($patient, PrescriptionForm::TYPE_PRESCRIPTION_PAPER))

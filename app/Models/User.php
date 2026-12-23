@@ -63,9 +63,16 @@ class User extends Authenticatable
         return $this->hasMany(ClinicalVisit::class, 'author_id');
     }
 
-    /** True for a STAFF account linked to a staff row marked as a doctor. */
+    /**
+     * True for a doctor account. The OWNER has full doctor access; STAFF
+     * accounts qualify when linked to a staff row marked as a doctor.
+     */
     public function isDoctor(): bool
     {
+        if ($this->role === Roles::OWNER) {
+            return true;
+        }
+
         return $this->role === Roles::STAFF
             && $this->staff !== null
             && (bool) $this->staff->is_doctor;

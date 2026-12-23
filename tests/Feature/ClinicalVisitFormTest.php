@@ -332,7 +332,7 @@ class ClinicalVisitFormTest extends TestCase
         $this->assertStringContainsString('name="dmYes"', $html);
     }
 
-    public function test_the_form_links_are_plain_tabs_and_only_doctors_see_them(): void
+    public function test_the_form_links_are_plain_tabs_and_doctors_and_owner_see_them(): void
     {
         $doctor = $this->doctor();
         $owner = $this->owner();
@@ -354,7 +354,9 @@ class ClinicalVisitFormTest extends TestCase
             ->assertOk()
             ->getContent();
 
-        $this->assertStringNotContainsString("/patients/{$patient->id}/forms/", $ownerHtml);
+        foreach (PrescriptionForm::types() as $type) {
+            $this->assertStringContainsString("/patients/{$patient->id}/forms/{$type}", $ownerHtml);
+        }
     }
 
     public function test_the_restructured_fields_stay_out_of_exports_and_the_public_site(): void

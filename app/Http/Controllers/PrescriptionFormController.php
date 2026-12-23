@@ -107,7 +107,7 @@ class PrescriptionFormController extends Controller
         }
 
         $staff = $actor->staff;
-        abort_if($staff === null, 403, 'Only a doctor can prescribe.');
+        abort_if($staff === null, 403, 'Link a staff profile with a signature before prescribing.');
 
         $validated = PrescriptionFormValidation::validate($form, $request->all());
         if ($validated['fields'] !== []) {
@@ -177,7 +177,7 @@ class PrescriptionFormController extends Controller
         abort_if($patientModel === null, 404);
 
         $staff = $actor->staff;
-        abort_if($staff === null, 403, 'Only a doctor can prescribe.');
+        abort_if($staff === null, 403, 'Link a staff profile with a signature before prescribing.');
 
         $values = is_array($form->form_data) ? $form->form_data : $this->blankValues($patientModel, $form->form_type);
         $values['date'] = $values['date'] ?? $form->visit?->visit_date?->format('Y-m-d') ?? '';
@@ -208,7 +208,7 @@ class PrescriptionFormController extends Controller
         $this->abortIfFormDayPassed($form);
 
         $staff = $actor->staff;
-        abort_if($staff === null, 403, 'Only a doctor can prescribe.');
+        abort_if($staff === null, 403, 'Link a staff profile with a signature before prescribing.');
 
         if (! DoctorSignature::hasSignature($staff)) {
             return back()->withErrors(['signature' => 'required'])->withInput();
