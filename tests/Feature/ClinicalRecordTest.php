@@ -9,6 +9,7 @@ use App\Models\Campaign;
 use App\Models\ClinicalVisit;
 use App\Models\MessageTask;
 use App\Models\PatientClinicalProfile;
+use App\Models\Staff;
 use App\Models\User;
 use App\Support\ClinicTime;
 use App\Support\Roles;
@@ -34,17 +35,34 @@ class ClinicalRecordTest extends TestCase
         return $this->createUser(['role' => Roles::OWNER]);
     }
 
+    /**
+     * @return array{staff: Staff, user: User}
+     */
+    private function doctor(): array
+    {
+        $staff = Staff::factory()->doctor(false)->create([
+            'full_name' => 'Dr. Test Doctor',
+        ]);
+        $user = $this->createUser([
+            'name' => $staff->full_name,
+            'role' => Roles::STAFF,
+            'staff_id' => $staff->id,
+        ]);
+
+        return ['staff' => $staff, 'user' => $user];
+    }
+
     private function today(): string
     {
         return ClinicTime::clinicDateKey(ClinicTime::nowUtc(), Settings::timezone());
     }
 
-    public function test_the_owner_creates_the_medical_profile_and_it_is_audited(): void
+    public function test_a_doctor_creates_the_medical_profile_and_it_is_audited(): void
     {
-        $owner = $this->owner();
+        $doctor = $this->doctor();
         $patient = $this->createPatient();
 
-        $this->actingAs($owner)
+        $this->actingAs($doctor['user'])
             ->post("/patients/{$patient->id}/clinical/profile", [
                 'medicalHistory' => 'Asthma since childhood',
                 'allergies' => 'Penicillin',
@@ -54,18 +72,18 @@ class ClinicalRecordTest extends TestCase
         $profile = PatientClinicalProfile::sole();
         $this->assertSame('Asthma since childhood', $profile->medical_history);
         $this->assertSame('Penicillin', $profile->allergies);
-        $this->assertSame($owner->id, $profile->created_by);
+        $this->assertSame($doctor['user']->id, $profile->created_by);
 
         $log = AuditLog::where('action', 'CLINICAL_PROFILE_CREATED')->sole();
         $this->assertSame('PatientClinicalProfile', $log->entity);
         $this->assertSame($profile->id, $log->entity_id);
-        $this->assertSame($owner->id, $log->user_id);
+        $this->assertSame($doctor['user']->id, $log->user_id);
         $this->assertSame('Penicillin', $log->new_json['allergies']);
     }
 
     public function test_updating_the_profile_audits_only_the_changed_fields(): void
     {
-        $owner = $this->owner();
+        $doctor = $this->doctor();
         $patient = $this->createPatient();
         PatientClinicalProfile::factory()->create([
             'patient_id' => $patient->id,
@@ -73,7 +91,7 @@ class ClinicalRecordTest extends TestCase
             'allergies' => 'Penicillin',
         ]);
 
-        $this->actingAs($owner)
+        $this->actingAs($doctor['user'])
             ->post("/patients/{$patient->id}/clinical/profile", [
                 'medicalHistory' => 'Asthma, eczema',
                 'allergies' => 'Penicillin',
@@ -85,12 +103,12 @@ class ClinicalRecordTest extends TestCase
         $this->assertSame(['medicalHistory' => 'Asthma, eczema'], $log->new_json);
     }
 
-    public function test_the_owner_records_a_dated_visit_with_both_eyes(): void
+    public function test_a_doctor_records_a_dated_visit_with_both_eyes(): void
     {
-        $owner = $this->owner();
+        $doctor = $this->doctor();
         $patient = $this->createPatient();
 
-        $this->actingAs($owner)
+        $this->actingAs($doctor['user'])
             ->post("/patients/{$patient->id}/clinical/visits", [
                 'visitDate' => $this->today(),
                 'chiefComplaint' => 'Blurred distance vision',
@@ -112,7 +130,7 @@ class ClinicalRecordTest extends TestCase
 
         $visit = ClinicalVisit::sole();
         $this->assertSame($patient->id, $visit->patient_id);
-        $this->assertSame($owner->id, $visit->author_id);
+        $this->assertSame($doctor['user']->id, $visit->author_id);
         $this->assertSame($this->today(), $visit->visit_date->format('Y-m-d'));
         $this->assertSame('Blurred distance vision', $visit->chief_complaint);
         $this->assertSame('6/12', $visit->right_eye_visual_acuity);
@@ -129,17 +147,17 @@ class ClinicalRecordTest extends TestCase
 
     public function test_the_author_can_edit_their_note_on_the_same_day(): void
     {
-        $owner = $this->owner();
+        $doctor = $this->doctor();
         $patient = $this->createPatient();
 
-        $this->actingAs($owner)->post("/patients/{$patient->id}/clinical/visits", [
+        $this->actingAs($doctor['user'])->post("/patients/{$patient->id}/clinical/visits", [
             'visitDate' => $this->today(),
             'notes' => 'First version',
         ])->assertRedirect();
 
         $visit = ClinicalVisit::sole();
 
-        $this->actingAs($owner)->post("/patients/{$patient->id}/clinical/visits/{$visit->id}", [
+        $this->actingAs($doctor['user'])->post("/patients/{$patient->id}/clinical/visits/{$visit->id}", [
             'visitDate' => $this->today(),
             'notes' => 'Corrected version',
             'rightEyeVisualAcuity' => '6/6',
@@ -156,18 +174,18 @@ class ClinicalRecordTest extends TestCase
 
     public function test_a_note_is_locked_once_its_clinic_day_has_passed(): void
     {
-        $owner = $this->owner();
+        $doctor = $this->doctor();
         $patient = $this->createPatient();
         $visit = ClinicalVisit::factory()->create([
             'patient_id' => $patient->id,
-            'author_id' => $owner->id,
+            'author_id' => $doctor['user']->id,
             'notes' => 'Original note',
         ]);
 
         // Backdate the creation instant so the clinic day is over.
         $visit->forceFill(['created_at' => now()->subDays(2)])->save();
 
-        $this->actingAs($owner)->post("/patients/{$patient->id}/clinical/visits/{$visit->id}", [
+        $this->actingAs($doctor['user'])->post("/patients/{$patient->id}/clinical/visits/{$visit->id}", [
             'visitDate' => $this->today(),
             'notes' => 'Rewritten later',
         ])->assertForbidden();
@@ -178,16 +196,16 @@ class ClinicalRecordTest extends TestCase
 
     public function test_another_author_cannot_edit_the_note_even_on_the_same_day(): void
     {
-        $owner = $this->owner();
-        $other = $this->owner();
+        $doctor = $this->doctor();
+        $other = $this->doctor();
         $patient = $this->createPatient();
         $visit = ClinicalVisit::factory()->create([
             'patient_id' => $patient->id,
-            'author_id' => $other->id,
+            'author_id' => $other['user']->id,
             'notes' => 'Another doctor wrote this',
         ]);
 
-        $this->actingAs($owner)->post("/patients/{$patient->id}/clinical/visits/{$visit->id}", [
+        $this->actingAs($doctor['user'])->post("/patients/{$patient->id}/clinical/visits/{$visit->id}", [
             'visitDate' => $this->today(),
             'notes' => 'Owner rewrite',
         ])->assertForbidden();
@@ -197,10 +215,10 @@ class ClinicalRecordTest extends TestCase
 
     public function test_a_visit_cannot_be_dated_in_the_future(): void
     {
-        $owner = $this->owner();
+        $doctor = $this->doctor();
         $patient = $this->createPatient();
 
-        $this->actingAs($owner)
+        $this->actingAs($doctor['user'])
             ->post("/patients/{$patient->id}/clinical/visits", [
                 'visitDate' => ClinicTime::dateKeyAdd($this->today(), 1),
                 'notes' => 'Tomorrow',
@@ -208,6 +226,24 @@ class ClinicalRecordTest extends TestCase
             ->assertRedirect()
             ->assertSessionHasErrors('visitDate');
 
+        $this->assertSame(0, ClinicalVisit::count());
+    }
+
+    public function test_the_owner_can_view_but_cannot_fill_clinical_data(): void
+    {
+        $owner = $this->owner();
+        $patient = $this->createPatient();
+
+        $this->actingAs($owner)->get("/patients/{$patient->id}/clinical")->assertOk();
+
+        $this->actingAs($owner)
+            ->post("/patients/{$patient->id}/clinical/profile", ['medicalHistory' => 'X', 'allergies' => 'Y'])
+            ->assertForbidden();
+        $this->assertSame(0, PatientClinicalProfile::count());
+
+        $this->actingAs($owner)
+            ->post("/patients/{$patient->id}/clinical/visits", ['visitDate' => $this->today(), 'notes' => 'X'])
+            ->assertForbidden();
         $this->assertSame(0, ClinicalVisit::count());
     }
 

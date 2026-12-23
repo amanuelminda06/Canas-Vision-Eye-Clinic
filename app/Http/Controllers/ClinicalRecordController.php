@@ -72,6 +72,8 @@ class ClinicalRecordController extends Controller
 
     public function saveProfile(Request $request, string $id): RedirectResponse
     {
+        $this->ensureCanFillClinicalData($request);
+
         $patient = ClinicalQueries::findPatient($id);
         abort_if($patient === null, 404);
 
@@ -131,6 +133,8 @@ class ClinicalRecordController extends Controller
 
     public function storeVisit(Request $request, string $id): RedirectResponse
     {
+        $this->ensureCanFillClinicalData($request);
+
         $patient = ClinicalQueries::findPatient($id);
         abort_if($patient === null, 404);
 
@@ -162,6 +166,8 @@ class ClinicalRecordController extends Controller
 
     public function updateVisit(Request $request, string $id, string $visitId): RedirectResponse
     {
+        $this->ensureCanFillClinicalData($request);
+
         $patient = ClinicalQueries::findPatient($id);
         abort_if($patient === null, 404);
 
@@ -201,6 +207,11 @@ class ClinicalRecordController extends Controller
         );
 
         return $this->backToRecord($id);
+    }
+
+    private function ensureCanFillClinicalData(Request $request): void
+    {
+        abort_unless($request->user()?->isDoctor() ?? false, 403, 'Only a doctor can fill clinical data.');
     }
 
     private function visitInput(Request $request): array

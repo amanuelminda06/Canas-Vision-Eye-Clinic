@@ -295,8 +295,6 @@ class PrescriptionFormsTest extends TestCase
         $reception = $this->createUser(['role' => Roles::RECEPTION]);
         $plainStaff = $this->createUser(['role' => Roles::STAFF]);
         $owner = $this->createUser(['role' => Roles::OWNER]);
-        $ownerDoctor = $this->doctor();
-        $ownerDoctor['user']->forceFill(['role' => Roles::OWNER])->save();
         $doctor = $this->doctor();
 
         // The clinical middleware turns these roles away before the controller.
@@ -309,17 +307,13 @@ class PrescriptionFormsTest extends TestCase
                 ->assertForbidden();
         }
 
-        // The OWNER has full doctor access.
+        // The OWNER may view clinical records, but cannot fill clinical data.
         $this->actingAs($owner)
             ->get($this->createUrl($patient, PrescriptionForm::TYPE_PRESCRIPTION_PAPER))
-            ->assertOk();
+            ->assertForbidden();
         $this->actingAs($owner)
             ->post($this->storeUrl($patient, PrescriptionForm::TYPE_PRESCRIPTION_PAPER), $this->paperPayload())
-            ->assertForbidden(); // no linked staff/signature
-
-        $this->actingAs($ownerDoctor['user'])
-            ->get($this->createUrl($patient, PrescriptionForm::TYPE_PRESCRIPTION_PAPER))
-            ->assertOk();
+            ->assertForbidden();
 
         $this->actingAs($doctor['user'])
             ->get($this->createUrl($patient, PrescriptionForm::TYPE_PRESCRIPTION_PAPER))

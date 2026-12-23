@@ -106,14 +106,14 @@
             </div>
             <div>
                 <label class="label" for="clinical-history">{{ __('clinical.medicalHistory') }}</label>
-                <textarea class="input-field min-h-24" id="clinical-history" name="medicalHistory" rows="5" maxlength="5000">{{ old('medicalHistory', $profile?->medical_history ?? '') }}</textarea>
+                <textarea class="input-field min-h-24" id="clinical-history" name="medicalHistory" rows="5" maxlength="5000" @disabled(! $isDoctor)>{{ old('medicalHistory', $profile?->medical_history ?? '') }}</textarea>
                 @error('medicalHistory')
                     <p role="alert" class="mt-1 text-xs font-medium text-red-600">{{ field_error($message) }}</p>
                 @enderror
             </div>
             <div>
                 <label class="label" for="clinical-allergies">{{ __('clinical.allergies') }}</label>
-                <textarea class="input-field min-h-16" id="clinical-allergies" name="allergies" rows="3" maxlength="2000">{{ old('allergies', $profile?->allergies ?? '') }}</textarea>
+                <textarea class="input-field min-h-16" id="clinical-allergies" name="allergies" rows="3" maxlength="2000" @disabled(! $isDoctor)>{{ old('allergies', $profile?->allergies ?? '') }}</textarea>
                 <p class="mt-1 text-xs text-slate-500">{{ __('clinical.allergiesHint') }}</p>
                 @error('allergies')
                     <p role="alert" class="mt-1 text-xs font-medium text-red-600">{{ field_error($message) }}</p>
@@ -125,15 +125,15 @@
                     <legend class="px-1 text-sm font-medium text-slate-800">{{ __('clinical.hpn') }}</legend>
                     <div class="flex items-center gap-4 text-sm">
                         <label class="flex items-center gap-2">
-                            <input type="radio" name="hpnYes" value="yes" @checked($hpnValue === 'yes')> {{ __('common.yes') }}
+                            <input type="radio" name="hpnYes" value="yes" @checked($hpnValue === 'yes') @disabled(! $isDoctor)> {{ __('common.yes') }}
                         </label>
                         <label class="flex items-center gap-2">
-                            <input type="radio" name="hpnYes" value="no" @checked($hpnValue === 'no')> {{ __('common.no') }}
+                            <input type="radio" name="hpnYes" value="no" @checked($hpnValue === 'no') @disabled(! $isDoctor)> {{ __('common.no') }}
                         </label>
                     </div>
                     <div id="clinical-hpn-details-wrap" class="@if ($hpnValue !== 'yes') hidden @endif">
                         <label class="label mt-3" for="clinical-hpn-details">{{ __('clinical.detailsIfYes') }}</label>
-                        <textarea class="input-field min-h-12" id="clinical-hpn-details" name="hpnDetails" rows="2" maxlength="2000">{{ old('hpnDetails', $profile?->hpn_details ?? '') }}</textarea>
+                        <textarea class="input-field min-h-12" id="clinical-hpn-details" name="hpnDetails" rows="2" maxlength="2000" @disabled(! $isDoctor)>{{ old('hpnDetails', $profile?->hpn_details ?? '') }}</textarea>
                         @error('hpnDetails')
                             <p role="alert" class="mt-1 text-xs font-medium text-red-600">{{ field_error($message) }}</p>
                         @enderror
@@ -144,15 +144,15 @@
                     <legend class="px-1 text-sm font-medium text-slate-800">{{ __('clinical.dm') }}</legend>
                     <div class="flex items-center gap-4 text-sm">
                         <label class="flex items-center gap-2">
-                            <input type="radio" name="dmYes" value="yes" @checked($dmValue === 'yes')> {{ __('common.yes') }}
+                            <input type="radio" name="dmYes" value="yes" @checked($dmValue === 'yes') @disabled(! $isDoctor)> {{ __('common.yes') }}
                         </label>
                         <label class="flex items-center gap-2">
-                            <input type="radio" name="dmYes" value="no" @checked($dmValue === 'no')> {{ __('common.no') }}
+                            <input type="radio" name="dmYes" value="no" @checked($dmValue === 'no') @disabled(! $isDoctor)> {{ __('common.no') }}
                         </label>
                     </div>
                     <div id="clinical-dm-details-wrap" class="@if ($dmValue !== 'yes') hidden @endif">
                         <label class="label mt-3" for="clinical-dm-details">{{ __('clinical.detailsIfYes') }}</label>
-                        <textarea class="input-field min-h-12" id="clinical-dm-details" name="dmDetails" rows="2" maxlength="2000">{{ old('dmDetails', $profile?->dm_details ?? '') }}</textarea>
+                        <textarea class="input-field min-h-12" id="clinical-dm-details" name="dmDetails" rows="2" maxlength="2000" @disabled(! $isDoctor)>{{ old('dmDetails', $profile?->dm_details ?? '') }}</textarea>
                         @error('dmDetails')
                             <p role="alert" class="mt-1 text-xs font-medium text-red-600">{{ field_error($message) }}</p>
                         @enderror
@@ -160,10 +160,13 @@
                 </fieldset>
             </div>
 
-            <button type="submit" class="btn-primary">{{ __('clinical.saveProfile') }}</button>
+            @if ($isDoctor)
+                <button type="submit" class="btn-primary">{{ __('clinical.saveProfile') }}</button>
+            @endif
         </form>
 
         {{-- New / edit visit form --}}
+        @if ($isDoctor)
         <div id="visit-form" class="card space-y-4 p-5">
             <div class="flex flex-wrap items-start justify-between gap-3">
                 <div>
@@ -366,6 +369,7 @@
                 </div>
             </form>
         </div>
+        @endif
 
         {{-- Visit history --}}
         <div class="space-y-3">
@@ -389,9 +393,9 @@
                                     </div>
                                 </div>
                                 <div class="flex items-center gap-2">
-                                    @if ($visit->can_edit)
+                                    @if ($isDoctor && $visit->can_edit)
                                         <a href="{{ route('clinical.show', $patient->id) }}?edit={{ $visit->id }}#visit-form" class="text-xs font-medium text-brand-700 hover:underline">{{ __('common.edit') }}</a>
-                                    @else
+                                    @elseif ($isDoctor)
                                         <span class="text-xs text-slate-400">{{ $visit->lock_reason === VisitEditPolicy::DAY_PASSED ? __('clinical.lockedDayPassed') : __('clinical.lockedNotAuthor') }}</span>
                                     @endif
                                 </div>
