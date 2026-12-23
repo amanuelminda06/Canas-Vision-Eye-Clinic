@@ -222,21 +222,21 @@
                             <div class="mt-3 space-y-3">
                                 <div class="grid grid-cols-2 gap-2 sm:grid-cols-[10rem_minmax(0,1fr)_minmax(0,1fr)] sm:items-end sm:gap-3">
                                     <span class="col-span-2 text-xs font-semibold uppercase tracking-wide text-slate-500 sm:col-span-1">{{ __('clinical.finding') }}</span>
-                                    <span class="text-center text-xs font-semibold uppercase tracking-wide text-slate-500">{{ __('clinical.leftEye') }}</span>
                                     <span class="text-center text-xs font-semibold uppercase tracking-wide text-slate-500">{{ __('clinical.rightEye') }}</span>
+                                    <span class="text-center text-xs font-semibold uppercase tracking-wide text-slate-500">{{ __('clinical.leftEye') }}</span>
                                 </div>
                                 @foreach ($extFields as [$base, $prefix])
                                     <div class="grid grid-cols-2 gap-2 sm:grid-cols-[10rem_minmax(0,1fr)_minmax(0,1fr)] sm:items-center sm:gap-3">
                                         <span class="col-span-2 text-sm text-slate-700 sm:col-span-1">{{ __('clinical.'.$base) }}</span>
                                         <div class="min-w-0">
-                                            <label class="sr-only" for="{{ $prefix }}-os">{{ __('clinical.'.$base) }} {{ __('clinical.leftEye') }}</label>
-                                            <input class="input-field w-full" id="{{ $prefix }}-os" name="{{ $base }}Os" type="text" maxlength="255" value="{{ old($base.'Os', $editing?->{$prefix.'_os'} ?? '') }}">
-                                            @error($base.'Os')<p role="alert" class="mt-1 text-xs font-medium text-red-600">{{ field_error($message) }}</p>@enderror
-                                        </div>
-                                        <div class="min-w-0">
                                             <label class="sr-only" for="{{ $prefix }}-od">{{ __('clinical.'.$base) }} {{ __('clinical.rightEye') }}</label>
                                             <input class="input-field w-full" id="{{ $prefix }}-od" name="{{ $base }}Od" type="text" maxlength="255" value="{{ old($base.'Od', $editing?->{$prefix.'_od'} ?? '') }}">
                                             @error($base.'Od')<p role="alert" class="mt-1 text-xs font-medium text-red-600">{{ field_error($message) }}</p>@enderror
+                                        </div>
+                                        <div class="min-w-0">
+                                            <label class="sr-only" for="{{ $prefix }}-os">{{ __('clinical.'.$base) }} {{ __('clinical.leftEye') }}</label>
+                                            <input class="input-field w-full" id="{{ $prefix }}-os" name="{{ $base }}Os" type="text" maxlength="255" value="{{ old($base.'Os', $editing?->{$prefix.'_os'} ?? '') }}">
+                                            @error($base.'Os')<p role="alert" class="mt-1 text-xs font-medium text-red-600">{{ field_error($message) }}</p>@enderror
                                         </div>
                                     </div>
                                 @endforeach
