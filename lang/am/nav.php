@@ -34,4 +34,7 @@ return [
     'reports' => 'ሪፖርቶች',
     'expand' => 'Expand module',
     'collapse' => 'Collapse module',
+    'ims' => 'IMS',
+    'inventory' => 'IMS',
+    'inventoryAnalytics' => 'የ IMS ትንታኔ',
 ];

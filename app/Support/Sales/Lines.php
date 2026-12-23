@@ -6,75 +6,183 @@ namespace App\Support\Sales;
 
 use App\Support\Money;
 
-/**
- * Sales line computation (pure — unit tested), ported 1:1 from
- * src/modules/sales/lines.ts.
- *
- * The client only sends `serviceId` + `qty`. Prices, names and totals are
- * ALWAYS taken from the database rows here, so a tampered client price is
- * impossible (it is never read), and the line keeps the price that was current
- * when the sale was made.
- */
 final class Lines
 {
     /**
      * @param  list<array{id: string, name: string, currentPrice: string, active: bool}>  $services
-     * @param  list<array{serviceId: string, qty: int}>  $requested
-     * @return array{ok: true, lines: list<array{serviceId: string, serviceNameSnapshot: string, qty: int, unitPrice: string, lineTotal: string}>, total: string}
-     *                                                                                                                                                            |array{ok: false, error: string, serviceNames: list<string>}
+     * @param  list<array<string,mixed>>  $requested
+     * @param  list<array{id: string, name: string, currentPrice: string, brandName: ?string, typeName: ?string, status: string, quantity: int}>  $inventoryItems
+     * @return array{ok: true, lines: list<array{serviceId: string|null, inventoryItemId: string|null, inventoryBrandSnapshot: ?string, inventoryTypeSnapshot: ?string, serviceNameSnapshot: string, qty: int, unitPrice: string, lineTotal: string, paidAmount: string}>, total: string}
+     *                                                                                                                                                                                                                                                                                    |array{ok: false, error: string, serviceNames: list<string>}
      */
-    public static function computeSaleLines(array $services, array $requested): array
+    public static function computeSaleLines(array $services, array $requested, array $inventoryItems = []): array
     {
         $byId = [];
         foreach ($services as $service) {
             $byId[$service['id']] = $service;
         }
 
-        $merged = self::mergeRequested($requested);
+        $inventoryById = [];
+        foreach ($inventoryItems as $item) {
+            $inventoryById[$item['id']] = $item;
+        }
 
+        $lines = [];
+        $lineByService = [];
         $missing = [];
         $inactive = [];
-        $lines = [];
+        $inventoryMissing = [];
+        $inventoryUnavailable = [];
+        $inventoryReserved = [];
 
-        foreach ($merged as $requestedLine) {
-            $service = $byId[$requestedLine['serviceId']] ?? null;
+        foreach ($requested as $requestedLine) {
+            if (! empty($requestedLine['inventoryItemId'])) {
+                $inventoryItemId = (string) $requestedLine['inventoryItemId'];
+                $qty = (int) ($requestedLine['qty'] ?? 0);
+                if ($qty < 1 || $qty > Constants::MAX_QTY) {
+                    return ['ok' => false, 'error' => 'quantityTooHigh', 'serviceNames' => [$inventoryItemId]];
+                }
+                $item = $inventoryById[$inventoryItemId] ?? null;
+                if ($item === null) {
+                    $inventoryMissing[] = $inventoryItemId;
 
-            if ($service === null) {
-                $missing[] = $requestedLine['serviceId'];
+                    continue;
+                }
+                if ($item['status'] !== 'IN_STOCK') {
+                    $inventoryUnavailable[] = $item['name'];
+
+                    continue;
+                }
+                $inventoryReserved[$inventoryItemId] = ($inventoryReserved[$inventoryItemId] ?? 0) + $qty;
+                if ($inventoryReserved[$inventoryItemId] > (int) $item['quantity']) {
+                    return ['ok' => false, 'error' => 'insufficientStock', 'serviceNames' => [$item['name']]];
+                }
+                // Per-sale price adjustment wins; otherwise the IMS price.
+                $adjusted = $requestedLine['unitPrice'] ?? null;
+                $unitPrice = $adjusted !== null && (string) $adjusted !== ''
+                    ? Money::toDecimalString((string) $adjusted)
+                    : Money::toDecimalString($item['currentPrice']);
+                $lineTotal = Money::toDecimalString(Money::multiplyMoney($unitPrice, $qty));
+                $paid = self::paidContribution($item['name'], $lineTotal, $requestedLine['paidAmount'] ?? null);
+                if (is_array($paid)) {
+                    return $paid;
+                }
+                $lines[] = [
+                    'serviceId' => null,
+                    'inventoryItemId' => $inventoryItemId,
+                    'inventoryBrandSnapshot' => $item['brandName'] ?? null,
+                    'inventoryTypeSnapshot' => $item['typeName'] ?? null,
+                    'serviceNameSnapshot' => $item['name'],
+                    'qty' => $qty,
+                    'unitPrice' => $unitPrice,
+                    'lineTotal' => $lineTotal,
+                    'paidAmount' => $paid,
+                ];
 
                 continue;
             }
 
+            if (! empty($requestedLine['isCustom'])) {
+                $desc = trim((string) ($requestedLine['description'] ?? ''));
+                $price = (string) ($requestedLine['unitPrice'] ?? '0.00');
+                $qty = (int) ($requestedLine['qty'] ?? 1);
+                if ($desc === '') {
+                    return ['ok' => false, 'error' => 'serviceMissing', 'serviceNames' => []];
+                }
+                if ($qty < 1 || $qty > Constants::MAX_QTY) {
+                    return ['ok' => false, 'error' => 'quantityTooHigh', 'serviceNames' => [$desc]];
+                }
+                $lineTotal = Money::toDecimalString(Money::multiplyMoney($price, $qty));
+                $paid = self::paidContribution($desc, $lineTotal, $requestedLine['paidAmount'] ?? null);
+                if (is_array($paid)) {
+                    return $paid;
+                }
+                $lines[] = [
+                    'serviceId' => null,
+                    'inventoryItemId' => null,
+                    'inventoryBrandSnapshot' => null,
+                    'inventoryTypeSnapshot' => null,
+                    'serviceNameSnapshot' => $desc,
+                    'qty' => $qty,
+                    'unitPrice' => $price,
+                    'lineTotal' => $lineTotal,
+                    'paidAmount' => $paid,
+                ];
+
+                continue;
+            }
+
+            $serviceId = (string) ($requestedLine['serviceId'] ?? '');
+            $qty = (int) ($requestedLine['qty'] ?? 0);
+            if ($qty < 1 || $qty > Constants::MAX_QTY) {
+                return ['ok' => false, 'error' => 'quantityTooHigh', 'serviceNames' => [$serviceId]];
+            }
+            $service = $byId[$serviceId] ?? null;
+            if ($service === null) {
+                $missing[] = $serviceId;
+
+                continue;
+            }
             if (! $service['active']) {
                 $inactive[] = $service['name'];
 
                 continue;
             }
-
-            if ($requestedLine['qty'] < 1 || $requestedLine['qty'] > Constants::MAX_QTY) {
-                return ['ok' => false, 'error' => 'quantityTooHigh', 'serviceNames' => [$service['name']]];
+            $name = $service['name'];
+            $unitPrice = Money::toDecimalString($service['currentPrice']);
+            $lineTotal = Money::toDecimalString(Money::multiplyMoney($unitPrice, $qty));
+            $paid = self::paidContribution($name, $lineTotal, $requestedLine['paidAmount'] ?? null);
+            if (is_array($paid)) {
+                return $paid;
             }
 
-            $lines[] = [
-                'serviceId' => $service['id'],
-                'serviceNameSnapshot' => $service['name'],
-                'qty' => $requestedLine['qty'],
-                'unitPrice' => Money::toDecimalString(Money::multiplyMoney($service['currentPrice'], 1)),
-                'lineTotal' => Money::toDecimalString(Money::multiplyMoney($service['currentPrice'], $requestedLine['qty'])),
-            ];
+            if (! isset($lineByService[$serviceId])) {
+                $lineByService[$serviceId] = count($lines);
+                $lines[] = [
+                    'serviceId' => $serviceId,
+                    'inventoryItemId' => null,
+                    'inventoryBrandSnapshot' => null,
+                    'inventoryTypeSnapshot' => null,
+                    'serviceNameSnapshot' => $name,
+                    'qty' => $qty,
+                    'unitPrice' => $unitPrice,
+                    'lineTotal' => $lineTotal,
+                    'paidAmount' => $paid,
+                ];
+
+                continue;
+            }
+
+            $merged = &$lines[$lineByService[$serviceId]];
+            $merged['qty'] += $qty;
+            $merged['lineTotal'] = bcadd($merged['lineTotal'], $lineTotal, 2);
+            $merged['paidAmount'] = bcadd($merged['paidAmount'], $paid, 2);
+            unset($merged);
         }
 
         if ($inactive !== []) {
             return ['ok' => false, 'error' => 'serviceInactive', 'serviceNames' => $inactive];
         }
-
+        if ($inventoryUnavailable !== []) {
+            return ['ok' => false, 'error' => 'inventoryUnavailable', 'serviceNames' => $inventoryUnavailable];
+        }
+        if ($inventoryMissing !== []) {
+            return ['ok' => false, 'error' => 'inventoryMissing', 'serviceNames' => $inventoryMissing];
+        }
         if ($missing !== []) {
             return ['ok' => false, 'error' => 'serviceMissing', 'serviceNames' => $missing];
         }
-
         if ($lines === []) {
             return ['ok' => false, 'error' => 'serviceMissing', 'serviceNames' => []];
         }
+
+        foreach ($lines as &$line) {
+            if (bccomp((string) $line['paidAmount'], (string) $line['lineTotal'], 2) >= 0) {
+                $line['paidAmount'] = $line['lineTotal'];
+            }
+            $line['paidAmount'] = number_format((float) $line['paidAmount'], 2, '.', '');
+        }
+        unset($line);
 
         $total = Money::sumLineTotals(array_map(
             fn (array $line): array => ['unitPrice' => $line['unitPrice'], 'quantity' => $line['qty']],
@@ -85,31 +193,25 @@ final class Lines
     }
 
     /**
-     * Merges duplicate service rows (same service added twice → summed qty),
-     * preserving first-seen order (legacy Map insertion order).
+     * The amount that counts as "received now" for one line: fully paid by
+     * default (the whole line total); otherwise the amount received now,
+     * which must be above zero and at most the line total (an amount equal
+     * to the total simply pays the line in full). Returns an error array
+     * when the amount aborts the sale.
      *
-     * @param  list<array{serviceId: string, qty: int}>  $requested
-     * @return list<array{serviceId: string, qty: int}>
+     * @return string|array{ok: false, error: string, serviceNames: list<string>}
      */
-    private static function mergeRequested(array $requested): array
+    private static function paidContribution(string $name, string $lineTotal, $paid): string|array
     {
-        $merged = [];
-        $order = [];
-
-        foreach ($requested as $line) {
-            $serviceId = $line['serviceId'];
-            if (! array_key_exists($serviceId, $merged)) {
-                $merged[$serviceId] = 0;
-                $order[] = $serviceId;
-            }
-            $merged[$serviceId] += $line['qty'];
+        if ($paid === null || $paid === '') {
+            return $lineTotal;
         }
 
-        $result = [];
-        foreach ($order as $serviceId) {
-            $result[] = ['serviceId' => $serviceId, 'qty' => $merged[$serviceId]];
+        $paid = (string) $paid;
+        if (bccomp($paid, $lineTotal, 2) > 0) {
+            return ['ok' => false, 'error' => 'invalidAmount', 'serviceNames' => [$name]];
         }
 
-        return $result;
+        return $paid;
     }
 }

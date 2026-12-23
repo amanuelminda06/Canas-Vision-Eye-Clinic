@@ -83,7 +83,7 @@ return new class extends Migration
         Schema::create('sale_lines', function (Blueprint $table) {
             $table->ulid('id')->primary();
             $table->ulid('sale_id');
-            $table->ulid('service_id');
+            $table->ulid('service_id')->nullable();
             $table->string('service_name_snapshot');
             $table->unsignedSmallInteger('qty');
             $table->decimal('unit_price', 12, 2);

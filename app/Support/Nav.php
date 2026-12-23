@@ -65,6 +65,14 @@ final class Nav
                 ],
             ],
             [
+                'key' => 'ims',
+                'labelKey' => 'nav.ims',
+                'items' => [
+                    ['labelKey' => 'nav.inventory', 'href' => '/inventory', 'roles' => self::ROLE_OR, 'badge' => null],
+                    ['labelKey' => 'nav.inventoryAnalytics', 'href' => '/inventory/analytics', 'roles' => self::ROLE_OWNER, 'badge' => null],
+                ],
+            ],
+            [
                 'key' => 'mms',
                 'labelKey' => 'nav.mms',
                 'items' => [

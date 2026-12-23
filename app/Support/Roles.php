@@ -120,12 +120,12 @@ final class Roles
     // -----------------------------------------------------------------------
 
     /**
-     * Clinical records are OWNER-only by role, plus STAFF accounts linked to a
-     * doctor (`Staff.is_doctor`). RECEPTION never opens the record.
+     * Clinical records are doctor-only (a STAFF account linked to a doctor).
+     * The owner and reception cannot enter or open clinical records.
      */
     public static function canAccessClinical(?string $role, bool $isDoctor): bool
     {
-        return $role === self::OWNER || ($role === self::STAFF && $isDoctor);
+        return $role === self::STAFF && $isDoctor;
     }
 
     /**
@@ -252,6 +252,28 @@ final class Roles
 
     /** OWNER sees every sale; RECEPTION only their own, today. */
     public static function canSeeAllSales(?string $role): bool
+    {
+        return $role === self::OWNER;
+    }
+
+    // -----------------------------------------------------------------------
+    // Inventory Management System (IMS) predicates
+    // -----------------------------------------------------------------------
+
+    /** @var list<string> IMS_ROLES — registering/editing items and selling them. */
+    public const IMS_ROLES = [self::OWNER, self::RECEPTION];
+
+    /** @var list<string> IMS_OWNER_ROLES — analytics and the brand/type/category lists. */
+    public const IMS_OWNER_ROLES = [self::OWNER];
+
+    /** OWNER + RECEPTION register items, record damage/expiry and sell IMS items. */
+    public static function canManageInventory(?string $role): bool
+    {
+        return in_array($role, self::IMS_ROLES, true);
+    }
+
+    /** Only the OWNER sees IMS analytics and manages the brand/type/category lists. */
+    public static function canViewInventoryAnalytics(?string $role): bool
     {
         return $role === self::OWNER;
     }

@@ -12,6 +12,8 @@ use App\Http\Controllers\DailySummaryController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ErrorController;
 use App\Http\Controllers\FollowUpController;
+use App\Http\Controllers\InventoryAnalyticsController;
+use App\Http\Controllers\InventoryController;
 use App\Http\Controllers\LeaveCalendarController;
 use App\Http\Controllers\LeaveController;
 use App\Http\Controllers\LeaveDecisionController;
@@ -31,7 +33,6 @@ use App\Http\Controllers\ReportController;
 use App\Http\Controllers\RequestController;
 use App\Http\Controllers\RevenueController;
 use App\Http\Controllers\SaleController;
-use App\Http\Controllers\SaleDiagnosticController;
 use App\Http\Controllers\SaleExportController;
 use App\Http\Controllers\SaleVoidController;
 use App\Http\Controllers\ScheduleController;
@@ -98,16 +99,23 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
     // below, which stay behind OWNER+RECEPTION.
     Route::get('/staff-photos/{key}', [UploadController::class, 'staffPhoto'])
         ->where('key', '[A-Za-z0-9][A-Za-z0-9._-]*')->name('staff.photo');
-    Route::get('/staff-signatures/{key}', [UploadController::class, 'staffSignature'])
-        ->where('key', '[A-Za-z0-9][A-Za-z0-9._-]*')->name('staff.signature');
 
     // Staff record (HR). The new form is OWNER-only; the edit form is
-    // reachable by the OWNER (any staff record) or by the staff member for
-    // their own record. StaffController enforces it. `new` is registered
-    // before `{id}` so the static route wins.
+    // reachable by the OWNER (any staff record) or by the doctor for their
+    // own record; the controller enforces it. `new` is registered before
+    // `{id}` so the static route wins.
     Route::get('/staff/new', [StaffController::class, 'create'])->name('staff.create');
     Route::get('/staff/{id}', [StaffController::class, 'edit'])->name('staff.edit');
     Route::post('/staff/{id}', [StaffController::class, 'update'])->name('staff.update');
+
+    // Private doctor signature images (HR). The controller lets the OWNER
+    // view any signature and a doctor view their own only.
+    Route::get('/staff-signatures/{key}', [UploadController::class, 'staffSignature'])
+        ->where('key', '[A-Za-z0-9][A-Za-z0-9._-]*')->name('staff.signature');
+
+    // Saved prescription forms: view / print (OWNER, RECEPTION or a doctor).
+    Route::get('/patients/{patient}/prescriptions/{prescription}', [PrescriptionFormController::class, 'show'])
+        ->name('prescriptions.show');
 });
 
 /*
@@ -170,19 +178,18 @@ Route::middleware(['auth', 'password.changed', 'clinical'])->group(function () {
     Route::post('/patients/{id}/clinical/visits', [ClinicalRecordController::class, 'storeVisit'])->name('clinical.visits.store');
     Route::post('/patients/{id}/clinical/visits/{visitId}', [ClinicalRecordController::class, 'updateVisit'])->name('clinical.visits.update');
 
-    // Printable / screen-only patient forms (doctor creates; OWNER and doctors view).
+    // The patient forms. Opening one is a plain GET that writes
+    // nothing; only the form's own Save (POST) creates a saved record.
+    // The ocular motility form is screen-only: it has no PDF and is
+    // viewable on the visit only.
     Route::get('/patients/{patient}/forms/{form}', [PrescriptionFormController::class, 'create'])
         ->where('form', '[a-z_]+')->name('prescriptions.create');
     Route::post('/patients/{patient}/forms/{form}', [PrescriptionFormController::class, 'store'])
         ->where('form', '[a-z_]+')->name('prescriptions.store');
-    Route::get('/patients/{patient}/prescriptions/{prescription}/edit', [PrescriptionFormController::class, 'edit'])->name('prescriptions.edit');
-    Route::post('/patients/{patient}/prescriptions/{prescription}', [PrescriptionFormController::class, 'update'])->name('prescriptions.update');
-});
-
-// Saved forms are viewable by the OWNER, doctors, and (printable PDFs only)
-// RECEPTION; the controller enforces this explicitly.
-Route::middleware(['auth', 'password.changed'])->group(function () {
-    Route::get('/patients/{patient}/prescriptions/{prescription}', [PrescriptionFormController::class, 'show'])->name('prescriptions.show');
+    Route::get('/patients/{patient}/prescriptions/{prescription}/edit', [PrescriptionFormController::class, 'edit'])
+        ->name('prescriptions.edit');
+    Route::post('/patients/{patient}/prescriptions/{prescription}', [PrescriptionFormController::class, 'update'])
+        ->name('prescriptions.update');
 });
 
 /*
@@ -202,9 +209,6 @@ Route::middleware(['auth', 'password.changed', 'role:OWNER'])->group(function ()
     Route::post('/sales/{id}/void', [SaleVoidController::class, 'void'])->name('sales.void');
     Route::post('/sales/{id}/void-approve', [SaleVoidController::class, 'approve'])->name('sales.void-approve');
     Route::post('/sales/{id}/void-reject', [SaleVoidController::class, 'reject'])->name('sales.void-reject');
-
-    // TEMPORARY: sale-write diagnostic for the production 500 report.
-    Route::get('/sales/diagnostic', SaleDiagnosticController::class)->name('sales.diagnostic');
 
     // Service catalogue (prices) is OWNER-only.
     Route::get('/dashboard/services', [ServiceController::class, 'index'])->name('services.index');
@@ -381,6 +385,37 @@ Route::middleware(['auth', 'password.changed', 'role:OWNER'])->group(function ()
 
 /*
 |--------------------------------------------------------------------------
+| Inventory Management System (IMS)
+|--------------------------------------------------------------------------
+|
+| A section of its own, separate from Sales. OWNER + RECEPTION register and
+| edit items and record damage/expiry; analytics and the brand/type/category
+| lists are OWNER-only. The OWNER routes are registered first so
+| `/inventory/analytics` and `/inventory/lists` are not shadowed by
+| `/inventory/{id}`.
+|
+*/
+Route::middleware(['auth', 'password.changed', 'role:OWNER'])->group(function () {
+    Route::get('/inventory/analytics', [InventoryAnalyticsController::class, 'index'])->name('inventory.analytics');
+    Route::get('/inventory/lists', [InventoryController::class, 'lists'])->name('inventory.lists');
+    Route::post('/inventory/lists/brands', [InventoryController::class, 'storeBrand'])->name('inventory.brands.store');
+    Route::post('/inventory/lists/brands/{id}', [InventoryController::class, 'renameBrand'])->name('inventory.brands.rename');
+    Route::post('/inventory/lists/types', [InventoryController::class, 'storeType'])->name('inventory.types.store');
+    Route::post('/inventory/lists/types/{id}', [InventoryController::class, 'renameType'])->name('inventory.types.rename');
+    Route::post('/inventory/lists/categories', [InventoryController::class, 'storeCategory'])->name('inventory.categories.store');
+});
+
+Route::middleware(['auth', 'password.changed', 'role:OWNER,RECEPTION'])->group(function () {
+    Route::get('/inventory', [InventoryController::class, 'index'])->name('inventory.index');
+    Route::get('/inventory/new', [InventoryController::class, 'create'])->name('inventory.create');
+    Route::post('/inventory', [InventoryController::class, 'store'])->name('inventory.store');
+    Route::get('/inventory/{id}/edit', [InventoryController::class, 'edit'])->name('inventory.edit');
+    Route::post('/inventory/{id}', [InventoryController::class, 'update'])->name('inventory.update');
+    Route::post('/inventory/{id}/status', [InventoryController::class, 'setStatus'])->name('inventory.status');
+});
+
+/*
+|--------------------------------------------------------------------------
 | Sales (slice 3) — OWNER + RECEPTION only, server-side gated
 |--------------------------------------------------------------------------
 |
@@ -392,6 +427,7 @@ Route::middleware(['auth', 'password.changed', 'role:OWNER'])->group(function ()
 Route::middleware(['auth', 'password.changed', 'role:OWNER,RECEPTION'])->group(function () {
     // Export (before /sales/{id} so it wins).
     Route::get('/sales/export', SaleExportController::class)->name('sales.export');
+    Route::get('/sales/unpaid', [SaleController::class, 'unpaid'])->name('sales.unpaid');
 
     Route::get('/sales', [SaleController::class, 'index'])->name('sales.index');
     Route::get('/sales/new', [SaleController::class, 'create'])->name('sales.create');
@@ -400,5 +436,6 @@ Route::middleware(['auth', 'password.changed', 'role:OWNER,RECEPTION'])->group(f
     // Filing a void request is allowed for RECEPTION too (the OWNER reviews it).
     Route::post('/sales/{id}/void-request', [SaleVoidController::class, 'request'])->name('sales.void-request');
 
+    Route::post('/sales/{id}/lines/{lineId}/pay', [SaleController::class, 'payLine'])->name('sales.lines.pay');
     Route::get('/sales/{id}', [SaleController::class, 'show'])->name('sales.show');
 });
