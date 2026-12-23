@@ -113,10 +113,16 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
     Route::get('/staff-signatures/{key}', [UploadController::class, 'staffSignature'])
         ->where('key', '[A-Za-z0-9][A-Za-z0-9._-]*')->name('staff.signature');
 
-    // Saved prescription forms: view / print (OWNER, RECEPTION or a doctor).
-    Route::get('/patients/{patient}/prescriptions/{prescription}', [PrescriptionFormController::class, 'show'])
-        ->name('prescriptions.show');
+// Saved prescription forms: view / print (OWNER, RECEPTION or a doctor).
+Route::get('/patients/{patient}/prescriptions/{prescription}', [PrescriptionFormController::class, 'show'])
+    ->name('prescriptions.show');
 });
+
+// Public printable visit forms: sick-leave certificates and prescription
+// paper only. No authentication required.
+Route::get('/prescriptions/{prescription}/print', [PrescriptionFormController::class, 'showPublic'])
+    ->where('prescription', '[0-9]+')
+    ->name('prescriptions.public');
 
 /*
 |--------------------------------------------------------------------------

@@ -327,6 +327,33 @@ class PrescriptionFormController extends Controller
         ]);
     }
 
+    /** GET /prescriptions/{prescription}/print — public printable PDF (sick leave + prescription paper only). */
+    public function showPublic(Request $request, string $prescription): Response
+    {
+        $form = PrescriptionForm::with(['patient', 'visit'])->where('id', $prescription)->first();
+        abort_if($form === null, 404);
+
+        $allowed = [PrescriptionForm::TYPE_SICK_LEAVE, PrescriptionForm::TYPE_PRESCRIPTION_PAPER];
+        abort_unless(in_array($form->form_type, $allowed, true), 403);
+
+        $key = $form->pdf_key;
+        try {
+            $data = Storage::get($key);
+        } catch (\InvalidArgumentException) {
+            abort(404);
+        }
+        if ($data === null) {
+            abort(404);
+        }
+
+        return response($data, 200, [
+            'Content-Type' => 'application/pdf',
+            'Cache-Control' => 'private, no-store',
+            'Content-Length' => (string) strlen($data),
+            'Content-Disposition' => 'inline; filename="'.$this->filename($form->form_type).'"',
+        ]);
+    }
+
     // ------------------------------------------------------------------
     // Helpers
     // ------------------------------------------------------------------
